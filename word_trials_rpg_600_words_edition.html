@@ -1,0 +1,2615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WORD TRIALS RPG (600 WORDS EDITION)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-base: #15202B;
+      --bg-panel: #192734;
+      --bg-card: #1E2D3D;
+      --border-line: #38444D;
+      --text-main: #F7F9F9;
+      --text-sub: #8899A6;
+      --accent-blue: #1DA1F2;
+      --accent-phys: #FF4D4F;
+      --accent-mag: #B37FEB;
+      --accent-spec: #FAAD14;
+      --accent-green: #17BF63;
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0px !important;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: "Yu Gothic", "YuGothic", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .sharp-panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-line);
+    }
+
+    .sharp-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-line);
+    }
+
+    .sharp-btn {
+      border: 1px solid var(--border-line);
+      transition: background-color 0.06s linear, border-color 0.06s linear;
+    }
+    .sharp-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .sharp-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .choice-correct-green {
+      background-color: rgba(23, 191, 99, 0.28) !important;
+      border: 2px solid #17BF63 !important;
+      color: #F7F9F9 !important;
+    }
+
+    .choice-wrong-red {
+      background-color: rgba(255, 77, 79, 0.28) !important;
+      border: 2px solid #FF4D4F !important;
+      color: #F7F9F9 !important;
+    }
+
+    .char-portrait-box {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border: 1px solid var(--border-line);
+      background-color: #0E161E;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .char-portrait-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+
+    @keyframes hardShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-6px, 2px); }
+      40% { transform: translate(6px, -2px); }
+      60% { transform: translate(-4px, -2px); }
+      80% { transform: translate(4px, 2px); }
+    }
+    .shake-hit {
+      animation: hardShake 0.18s linear;
+    }
+
+    @keyframes hibiscusFlash {
+      0%, 100% {
+        filter: drop-shadow(0 0 4px #FF1E56) brightness(1.05);
+        transform: scale(1);
+      }
+      50% {
+        filter: drop-shadow(0 0 20px #FF0044) drop-shadow(0 0 36px #FFBE0B) brightness(1.75);
+        transform: scale(1.1);
+      }
+    }
+    .hibiscus-lit {
+      animation: hibiscusFlash 0.24s infinite alternate;
+    }
+    .hibiscus-off {
+      filter: grayscale(100%) brightness(0.25);
+      opacity: 0.5;
+    }
+
+    .reel-window {
+      background-color: #0D141C;
+      border: 2px solid #4A5A67;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #15202B;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #38444D;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- トップステータスヘッダー -->
+  <header class="sticky top-0 z-40 bg-[#15202B] border-b border-[#38444D] px-3 sm:px-6 py-2">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="px-2.5 py-1 bg-[#1DA1F2] text-[#15202B] font-black text-xs tracking-widest">
+          WORD TRIALS 600
+        </div>
+        <span class="text-xs font-bold text-[#8899A6] hidden md:inline">
+          大学頻出英単語 No.1〜600 収録 / 設定3ハナハナ
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs font-bold">
+        <div class="sharp-card px-2 py-1 hidden sm:flex items-center gap-1" title="習得済み単語数">
+          <span class="text-[#17BF63]">習得</span>
+          <span id="hdr-mastered" class="font-black tabular-nums">0/600</span>
+        </div>
+        <div class="sharp-card px-2.5 py-1 flex items-center gap-1.5">
+          <span class="text-[#FAAD14]">GP</span>
+          <span id="hdr-gp" class="text-sm font-black text-[#F7F9F9] tabular-nums">0</span>
+        </div>
+        <div class="sharp-card px-2 py-1 flex items-center gap-1" title="物理結晶">
+          <span class="text-[#FF4D4F]">物理</span>
+          <span id="hdr-mat-phys" class="font-black tabular-nums">0</span>
+        </div>
+        <div class="sharp-card px-2 py-1 flex items-center gap-1" title="魔法結晶">
+          <span class="text-[#B37FEB]">魔法</span>
+          <span id="hdr-mat-mag" class="font-black tabular-nums">0</span>
+        </div>
+        <div class="sharp-card px-2 py-1 flex items-center gap-1" title="特殊結晶">
+          <span class="text-[#FAAD14]">特殊</span>
+          <span id="hdr-mat-spec" class="font-black tabular-nums">0</span>
+        </div>
+        <button onclick="toggleSound()" id="hdr-sound-btn" class="sharp-btn sharp-card px-2 py-1 text-xs font-bold text-[#8899A6] hover:text-[#F7F9F9]">
+          SFX:ON
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ナビゲーションタブ -->
+  <nav class="bg-[#192734] border-b border-[#38444D]">
+    <div class="max-w-6xl mx-auto grid grid-cols-4 text-xs sm:text-sm font-black">
+      <button onclick="switchMode('explore')" id="tab-btn-explore" class="py-3 border-r border-[#38444D] border-b-2 border-b-[#1DA1F2] text-[#F7F9F9] bg-[#1E2D3D]">
+        01. 探索 (600語)
+      </button>
+      <button onclick="switchMode('train')" id="tab-btn-train" class="py-3 border-r border-[#38444D] text-[#8899A6] hover:text-[#F7F9F9]">
+        02. 育成
+      </button>
+      <button onclick="switchMode('boss')" id="tab-btn-boss" class="py-3 border-r border-[#38444D] text-[#8899A6] hover:text-[#F7F9F9]">
+        03. ボスバトル
+      </button>
+      <button onclick="switchMode('slot')" id="tab-btn-slot" class="py-3 text-[#8899A6] hover:text-[#FAAD14]">
+        04. ハナハナ
+      </button>
+    </div>
+  </nav>
+
+  <!-- メインコンテナ -->
+  <main id="main-viewport" class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-5">
+
+    <!-- =====================================================================
+         MODE 1: 探索（王道の試練[最大600語] ＋ 4試練[各150語] ＋ Anki復習キュー）
+         ===================================================================== -->
+    <section id="mode-explore" class="space-y-4">
+      <div id="explore-menu" class="space-y-4">
+        <div class="sharp-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-black">探索：試練選択（全600単語収録）</h2>
+            <p class="text-xs text-[#8899A6] mt-0.5">
+              各試練は150単語プールからランダム20単語を抽出。Anki式間隔反復により、誤答は2〜3問後に再出題、正答も定着確認で再登場するため総回答数は20問を超えます。
+            </p>
+          </div>
+          <div class="text-xs font-bold text-[#8899A6] shrink-0">
+            データベース: <span id="db-total-count" class="text-[#F7F9F9] font-black">600語</span> (150語×4試練)
+          </div>
+        </div>
+
+        <!-- 王道の試練（全600単語対応・絞り込み可） -->
+        <div class="sharp-panel p-4 border-l-4 border-l-[#1DA1F2] space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-black px-2 py-0.5 bg-[#1DA1F2]/20 text-[#1DA1F2] border border-[#1DA1F2]/40">ROYAL TRIAL</span>
+              <h3 class="text-lg font-black">王道の試練（全600単語対応）</h3>
+            </div>
+            <span class="text-xs font-black text-[#FAAD14]">1問正解 = 選択試練数 × 2 GP</span>
+          </div>
+          <p class="text-xs text-[#8899A6] leading-relaxed">
+            下記4つの試練（各150語・合計600語）から出題範囲を自由に絞り込み可能。4つすべて選択するとNo.1〜600の全範囲から出題され、1問正解につき8GPを獲得します。
+          </p>
+
+          <div class="sharp-card p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-black text-[#8899A6]">出題試練フィルター（1つ以上選択）：</span>
+              <span id="royal-word-pool-size" class="text-[11px] font-black text-[#1DA1F2]">対象単語数: 600語</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs font-bold" id="royal-pool-checkboxes">
+              <label class="flex items-center gap-2 cursor-pointer bg-[#15202B] px-2.5 py-2 border border-[#38444D]">
+                <input type="checkbox" value="phys" checked onchange="updateRoyalPreview()" class="accent-[#FF4D4F]">
+                <span class="text-[#FF4D4F]">物理の試練 (No.1〜150)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer bg-[#15202B] px-2.5 py-2 border border-[#38444D]">
+                <input type="checkbox" value="mag" checked onchange="updateRoyalPreview()" class="accent-[#B37FEB]">
+                <span class="text-[#B37FEB]">魔法の試練 (No.151〜300)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer bg-[#15202B] px-2.5 py-2 border border-[#38444D]">
+                <input type="checkbox" value="spec" checked onchange="updateRoyalPreview()" class="accent-[#FAAD14]">
+                <span class="text-[#FAAD14]">特殊の試練 (No.301〜450)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer bg-[#15202B] px-2.5 py-2 border border-[#38444D]">
+                <input type="checkbox" value="ext" checked onchange="updateRoyalPreview()" class="accent-[#17BF63]">
+                <span class="text-[#17BF63]">極限の試練 (No.451〜600)</span>
+              </label>
+            </div>
+          </div>
+
+          <button onclick="startTrial('royal')" id="btn-start-royal" class="sharp-btn w-full py-2.5 bg-[#1DA1F2] hover:bg-[#1991db] text-[#15202B] font-black text-sm">
+            王道の試練へ出発 (1問正解 = +8 GP)
+          </button>
+        </div>
+
+        <!-- 4つの個別試練（各150単語） -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 1. 物理の試練 -->
+          <div class="sharp-panel p-4 border-l-4 border-l-[#FF4D4F] flex flex-col justify-between space-y-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black px-2 py-0.5 bg-[#FF4D4F]/20 text-[#FF4D4F] border border-[#FF4D4F]/40">TRIAL 01 / No.1〜150</span>
+                <span class="text-xs font-black text-[#FAAD14]">1問正解 = 1 GP + 物理結晶</span>
+              </div>
+              <h3 class="text-lg font-black">物理の試練 (150単語)</h3>
+              <p class="text-xs text-[#8899A6] leading-relaxed">
+                No.1「create」〜No.150「figure」の150語からランダム20単語を出題。正解ごとに1GPと「物理結晶」を獲得。
+              </p>
+            </div>
+            <button onclick="startTrial('phys')" class="sharp-btn w-full py-2.5 bg-[#FF4D4F] hover:bg-[#e04345] text-white font-black text-sm">
+              物理の試練へ出発 (1 GP + 物理結晶)
+            </button>
+          </div>
+
+          <!-- 2. 魔法の試練 -->
+          <div class="sharp-panel p-4 border-l-4 border-l-[#B37FEB] flex flex-col justify-between space-y-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black px-2 py-0.5 bg-[#B37FEB]/20 text-[#B37FEB] border border-[#B37FEB]/40">TRIAL 02 / No.151〜300</span>
+                <span class="text-xs font-black text-[#FAAD14]">1問正解 = 1 GP + 魔法結晶</span>
+              </div>
+              <h3 class="text-lg font-black">魔法の試練 (150単語)</h3>
+              <p class="text-xs text-[#8899A6] leading-relaxed">
+                No.151「cell」〜No.300「whereas」の150語からランダム20単語を出題。正解ごとに1GPと「魔法結晶」を獲得。
+              </p>
+            </div>
+            <button onclick="startTrial('mag')" class="sharp-btn w-full py-2.5 bg-[#B37FEB] hover:bg-[#9f6ad6] text-[#15202B] font-black text-sm">
+              魔法の試練へ出発 (1 GP + 魔法結晶)
+            </button>
+          </div>
+
+          <!-- 3. 特殊の試練 -->
+          <div class="sharp-panel p-4 border-l-4 border-l-[#FAAD14] flex flex-col justify-between space-y-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black px-2 py-0.5 bg-[#FAAD14]/20 text-[#FAAD14] border border-[#FAAD14]/40">TRIAL 03 / No.301〜450</span>
+                <span class="text-xs font-black text-[#FAAD14]">1問正解 = 1 GP + 特殊結晶</span>
+              </div>
+              <h3 class="text-lg font-black">特殊の試練 (150単語)</h3>
+              <p class="text-xs text-[#8899A6] leading-relaxed">
+                No.301「predict」〜No.450「category」の150語からランダム20単語を出題。正解ごとに1GPと「特殊結晶」を獲得。
+              </p>
+            </div>
+            <button onclick="startTrial('spec')" class="sharp-btn w-full py-2.5 bg-[#FAAD14] hover:bg-[#e09b12] text-[#15202B] font-black text-sm">
+              特殊の試練へ出発 (1 GP + 特殊結晶)
+            </button>
+          </div>
+
+          <!-- 4. 極限の試練 -->
+          <div class="sharp-panel p-4 border-l-4 border-l-[#17BF63] flex flex-col justify-between space-y-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black px-2 py-0.5 bg-[#17BF63]/20 text-[#17BF63] border border-[#17BF63]/40">TRIAL 04 / No.451〜600</span>
+                <span class="text-xs font-black text-[#FAAD14]">1問正解 = 1 GP + ランダム結晶</span>
+              </div>
+              <h3 class="text-lg font-black">極限の試練 (150単語)</h3>
+              <p class="text-xs text-[#8899A6] leading-relaxed">
+                No.451「capital」〜No.600「latter」の150語からランダム20単語を出題。正解ごとに1GPとランダム結晶1個を獲得。
+              </p>
+            </div>
+            <button onclick="startTrial('ext')" class="sharp-btn w-full py-2.5 bg-[#17BF63] hover:bg-[#14a857] text-[#15202B] font-black text-sm">
+              極限の試練へ出発 (1 GP + ランダム結晶)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 試練セッション進行画面 -->
+      <div id="explore-session" class="hidden space-y-4">
+        <div class="sharp-panel p-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <span id="trial-session-title" class="text-sm font-black text-[#1DA1F2]">試練進行中</span>
+            <span class="text-xs font-bold text-[#8899A6]">
+              定着完了: <b id="trial-graduated-count" class="text-[#F7F9F9]">0</b> / 20
+              <span class="ml-2 text-[#FAAD14]">(残りキュー: <b id="trial-queue-len">20</b>問)</span>
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-[#17BF63]">獲得GP: +<b id="trial-earned-gp">0</b></span>
+            <button onclick="abortTrial()" class="sharp-btn sharp-card px-2.5 py-1 text-xs font-bold text-[#FF4D4F]">
+              撤退する
+            </button>
+          </div>
+        </div>
+
+        <div id="explore-question-card" class="sharp-panel p-5 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between">
+            <span id="trial-word-tag" class="text-[11px] font-black px-2 py-0.5 bg-[#15202B] border border-[#38444D] text-[#8899A6]">
+              No.1
+            </span>
+            <button onclick="speakTrialWord()" class="sharp-btn sharp-card px-3 py-1 text-xs font-bold text-[#F7F9F9] hover:border-[#1DA1F2]">
+              音声再生
+            </button>
+          </div>
+
+          <div class="text-center py-4 bg-[#15202B] border border-[#38444D]">
+            <div id="trial-word-text" class="text-3xl sm:text-4xl font-black tracking-wide text-[#F7F9F9]">
+              create
+            </div>
+            <div id="trial-word-pos" class="text-xs font-bold text-[#8899A6] mt-1">
+              [動詞]
+            </div>
+          </div>
+
+          <div id="trial-choices" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- 4択ボタン -->
+          </div>
+
+          <!-- 正誤＆答え表示 -->
+          <div id="trial-answer-reveal" class="hidden sharp-card p-4 border-l-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div id="trial-result-label" class="text-base font-black">正解</div>
+              <div id="trial-drop-info" class="text-xs font-black text-[#FAAD14]">+1 GP</div>
+            </div>
+            <div class="bg-[#15202B] p-3 border border-[#38444D] space-y-1">
+              <div class="text-xs text-[#8899A6]">解答・意味</div>
+              <div id="trial-reveal-meaning" class="text-base font-black text-[#F7F9F9]"></div>
+              <div id="trial-srs-note" class="text-xs font-bold text-[#1DA1F2] pt-1"></div>
+            </div>
+            <button onclick="nextTrialQuestion()" class="sharp-btn w-full py-3 bg-[#1DA1F2] text-[#15202B] font-black text-sm">
+              次の問題へ進む
+            </button>
+          </div>
+        </div>
+
+        <!-- 試練完了リザルト -->
+        <div id="explore-complete-card" class="hidden sharp-panel p-6 text-center space-y-4 border-t-4 border-t-[#17BF63]">
+          <div class="text-xs font-black text-[#17BF63] tracking-widest">TRIAL COMPLETED</div>
+          <h3 id="trial-complete-title" class="text-2xl font-black">試練踏破完了</h3>
+          <div id="trial-complete-summary" class="sharp-card p-4 max-w-md mx-auto space-y-2 text-sm font-bold">
+          </div>
+          <button onclick="abortTrial()" class="sharp-btn px-8 py-3 bg-[#1DA1F2] text-[#15202B] font-black text-sm">
+            試練選択へ戻る
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MODE 2: 育成（3キャラ強化・画像アップロード・アビリティ解放）
+         ===================================================================== -->
+    <section id="mode-train" class="hidden space-y-4">
+      <div class="sharp-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-black">育成：レベルアップ ＆ 特殊アビリティ解放</h2>
+          <p class="text-xs text-[#8899A6] mt-0.5">
+            GPでレベルアップ（ATK/HP増加）。試練の結晶でボスバトルの倍率や行動を変化させる特殊アビリティを解放できます。キャラ画像枠をタップすると手持ち画像をセット＆保存可能です。
+          </p>
+        </div>
+      </div>
+
+      <input type="file" id="char-img-uploader" accept="image/*" class="hidden" onchange="handleCharImageUpload(event)" />
+
+      <div id="train-characters-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- JS描画 -->
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MODE 3: ボスバトル（全600語出題・正解＝緑 / 誤答＝赤ハイライト・倍率ブレイク）
+         ===================================================================== -->
+    <section id="mode-boss" class="hidden space-y-4">
+      <div id="boss-select-panel" class="space-y-4">
+        <div class="sharp-panel p-4">
+          <h2 class="text-base sm:text-lg font-black">ボスバトル：全600単語・連続正解倍率チャージ</h2>
+          <p class="text-xs text-[#8899A6] mt-1 leading-relaxed">
+            毎ターン<strong class="text-[#F7F9F9]">【物理 / 魔法 / 特殊】</strong>からランダムに攻撃担当が選ばれ、全600単語から出題されます。<br>
+            連続正解するほど攻撃倍率が上昇し、<strong class="text-[#FF4D4F]">誤答した瞬間にその倍率を参照して攻撃を実行</strong>します（<strong class="text-[#FAAD14]">初手ミスは何もしないでターン終了</strong>）。
+          </p>
+        </div>
+
+        <div id="boss-list-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- JS描画 -->
+        </div>
+      </div>
+
+      <!-- ボス戦闘アリーナ -->
+      <div id="boss-battle-arena" class="hidden space-y-3">
+        <div class="sharp-panel p-4 border-t-4 border-t-[#FF4D4F] space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <span id="boss-stage-tag" class="text-[11px] font-black px-2 py-0.5 bg-[#FF4D4F]/20 text-[#FF4D4F]">STAGE 01</span>
+              <h3 id="boss-name-display" class="text-lg sm:text-xl font-black mt-1">忘却のガーゴイル</h3>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-[#8899A6]">BOSS HP</div>
+              <div class="text-lg sm:text-xl font-black text-[#FF4D4F] tabular-nums">
+                <span id="boss-hp-cur">1000</span> / <span id="boss-hp-max">1000</span>
+              </div>
+            </div>
+          </div>
+          <div class="w-full h-3 bg-[#15202B] border border-[#38444D]">
+            <div id="boss-hp-bar" class="h-full bg-[#FF4D4F] transition-all duration-150" style="width: 100%;"></div>
+          </div>
+          <div class="flex justify-between text-xs text-[#8899A6]">
+            <span>ボス攻撃力: <b id="boss-atk-display" class="text-[#F7F9F9]">110</b></span>
+            <span id="boss-debuff-display" class="text-[#1DA1F2] font-bold"></span>
+          </div>
+        </div>
+
+        <div id="boss-party-row" class="grid grid-cols-3 gap-2 sm:gap-3">
+          <!-- JS描画 -->
+        </div>
+
+        <div class="sharp-panel p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#15202B] p-3 border border-[#38444D]">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-[#8899A6]">攻撃担当:</span>
+              <span id="boss-active-attacker" class="text-sm font-black px-2.5 py-0.5 bg-[#FF4D4F] text-white">
+                物理：風魔拳法 チーフォン
+              </span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="text-xs font-bold text-[#8899A6]">連続正解: <b id="boss-streak-count" class="text-[#F7F9F9] text-sm">0</b></div>
+              <div class="text-sm font-black text-[#FAAD14] border border-[#FAAD14] px-2.5 py-0.5">
+                倍率: <span id="boss-mult-display">1.00</span>x
+              </div>
+            </div>
+          </div>
+
+          <div id="boss-quiz-box" class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-[#8899A6]">正解(緑)で倍率上昇 / 誤答(赤)で現倍率アタック発動（初手ミスは0ダメージ終了）</span>
+              <button onclick="speakBossWord()" class="sharp-btn sharp-card px-2.5 py-1 text-xs font-bold">音声再生</button>
+            </div>
+            <div class="text-center py-3 bg-[#15202B] border border-[#38444D]">
+              <div id="boss-word-num" class="text-[11px] font-bold text-[#8899A6]">No.1</div>
+              <div id="boss-word-text" class="text-2xl sm:text-3xl font-black text-[#F7F9F9]">create</div>
+            </div>
+            <div id="boss-choices" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <!-- JS描画 -->
+            </div>
+          </div>
+
+          <div id="boss-result-box" class="hidden text-center py-4 space-y-3">
+            <div id="boss-result-title" class="text-xl font-black"></div>
+            <p id="boss-result-desc" class="text-xs text-[#8899A6] font-bold"></p>
+            <button onclick="exitBossArena()" class="sharp-btn px-6 py-2.5 bg-[#1DA1F2] text-[#15202B] font-black text-xs">
+              ボス一覧へ戻る
+            </button>
+          </div>
+
+          <div id="boss-battle-log" class="bg-[#15202B] border border-[#38444D] p-3 text-xs font-bold text-[#F7F9F9] min-h-[54px] leading-relaxed">
+            バトル開始！連続正解で倍率を積み上げよう！
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MODE 4: ハナハナ（設定3・10/50/100GPベット・先告知/後告知）
+         ===================================================================== -->
+    <section id="mode-slot" class="hidden space-y-4">
+      <div class="max-w-2xl mx-auto sharp-panel p-4 sm:p-6 border-t-4 border-t-[#FAAD14] space-y-4">
+        <div class="bg-[#0B1117] border-2 border-[#38444D] p-4 flex items-center justify-between">
+          <div id="hibiscus-left" class="hibiscus-off w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+              <g fill="#FF1E56">
+                <ellipse cx="50" cy="22" rx="16" ry="22" />
+                <ellipse cx="77" cy="40" rx="16" ry="22" transform="rotate(72 77 40)" />
+                <ellipse cx="67" cy="73" rx="16" ry="22" transform="rotate(144 67 73)" />
+                <ellipse cx="33" cy="73" rx="16" ry="22" transform="rotate(216 33 73)" />
+                <ellipse cx="23" cy="40" rx="16" ry="22" transform="rotate(288 23 40)" />
+              </g>
+              <circle cx="50" cy="50" r="10" fill="#FFBE0B" />
+              <line x1="50" y1="50" x2="68" y2="25" stroke="#FFBE0B" stroke-width="4" />
+              <circle cx="68" cy="25" r="4" fill="#FFF" />
+            </svg>
+          </div>
+
+          <div class="text-center space-y-1">
+            <div class="text-[10px] font-black tracking-widest text-[#FAAD14]">SETTING 3 • HANA-HANA GP</div>
+            <h2 class="text-xl sm:text-2xl font-black tracking-wider text-[#F7F9F9]">
+              ハイビスカスGP
+            </h2>
+            <div id="slot-bonus-banner" class="text-xs font-black px-3 py-0.5 bg-[#192734] border border-[#38444D] text-[#8899A6]">
+              設定3稼働中 / BET選択してレバーON
+            </div>
+          </div>
+
+          <div id="hibiscus-right" class="hibiscus-off w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+              <g fill="#FF1E56">
+                <ellipse cx="50" cy="22" rx="16" ry="22" />
+                <ellipse cx="77" cy="40" rx="16" ry="22" transform="rotate(72 77 40)" />
+                <ellipse cx="67" cy="73" rx="16" ry="22" transform="rotate(144 67 73)" />
+                <ellipse cx="33" cy="73" rx="16" ry="22" transform="rotate(216 33 73)" />
+                <ellipse cx="23" cy="40" rx="16" ry="22" transform="rotate(288 23 40)" />
+              </g>
+              <circle cx="50" cy="50" r="10" fill="#FFBE0B" />
+              <line x1="50" y1="50" x2="68" y2="25" stroke="#FFBE0B" stroke-width="4" />
+              <circle cx="68" cy="25" r="4" fill="#FFF" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="setSlotBet(10)" id="bet-btn-10" class="sharp-btn py-2 bg-[#1DA1F2] text-[#15202B] font-black text-xs">
+            BET: 10 GP
+          </button>
+          <button onclick="setSlotBet(50)" id="bet-btn-50" class="sharp-btn py-2 sharp-card text-[#8899A6] font-black text-xs">
+            BET: 50 GP
+          </button>
+          <button onclick="setSlotBet(100)" id="bet-btn-100" class="sharp-btn py-2 sharp-card text-[#8899A6] font-black text-xs">
+            BET: 100 GP
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 sm:gap-3">
+          <div class="reel-window h-28 sm:h-32 flex flex-col items-center justify-center">
+            <div id="reel-0" class="text-3xl sm:text-4xl font-black text-[#FF4D4F]">7</div>
+            <div class="text-[10px] font-bold text-[#8899A6] mt-1" id="reel-sub-0">RED SEVEN</div>
+          </div>
+          <div class="reel-window h-28 sm:h-32 flex flex-col items-center justify-center">
+            <div id="reel-1" class="text-3xl sm:text-4xl font-black text-[#FF4D4F]">7</div>
+            <div class="text-[10px] font-bold text-[#8899A6] mt-1" id="reel-sub-1">RED SEVEN</div>
+          </div>
+          <div class="reel-window h-28 sm:h-32 flex flex-col items-center justify-center">
+            <div id="reel-2" class="text-3xl sm:text-4xl font-black text-[#FF4D4F]">7</div>
+            <div class="text-[10px] font-bold text-[#8899A6] mt-1" id="reel-sub-2">RED SEVEN</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 sm:gap-3">
+          <button onclick="stopSlotReel(0)" id="slot-stop-0" disabled class="sharp-btn py-3 bg-[#FF4D4F] text-white font-black text-sm">
+            STOP [1]
+          </button>
+          <button onclick="stopSlotReel(1)" id="slot-stop-1" disabled class="sharp-btn py-3 bg-[#FF4D4F] text-white font-black text-sm">
+            STOP [2]
+          </button>
+          <button onclick="stopSlotReel(2)" id="slot-stop-2" disabled class="sharp-btn py-3 bg-[#FF4D4F] text-white font-black text-sm">
+            STOP [3]
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button onclick="spinSlot()" id="slot-lever-btn" class="sm:col-span-2 sharp-btn py-3.5 bg-[#FAAD14] hover:bg-[#e59e12] text-[#15202B] font-black text-base">
+            レバーON (10 GP賭けて回す)
+          </button>
+          <button onclick="autoStopAllReels()" id="slot-quick-btn" disabled class="sharp-btn py-3.5 bg-[#1E2D3D] text-[#F7F9F9] font-black text-xs">
+            全リール停止
+          </button>
+        </div>
+
+        <div class="sharp-card p-3 space-y-2 text-xs">
+          <div class="grid grid-cols-4 gap-2 text-center bg-[#15202B] p-2 border border-[#38444D]">
+            <div>
+              <div class="text-[10px] text-[#8899A6]">総回転数</div>
+              <div id="slot-stat-spins" class="font-black text-sm tabular-nums">0</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-[#8899A6]">BIG (1/268)</div>
+              <div id="slot-stat-big" class="font-black text-sm text-[#FF4D4F] tabular-nums">0</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-[#8899A6]">REG (1/420)</div>
+              <div id="slot-stat-reg" class="font-black text-sm text-[#1DA1F2] tabular-nums">0</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-[#8899A6]">差枚(GP)</div>
+              <div id="slot-stat-diff" class="font-black text-sm text-[#17BF63] tabular-nums">0</div>
+            </div>
+          </div>
+
+          <div id="slot-message-log" class="text-xs font-bold text-[#F7F9F9] bg-[#15202B] px-3 py-2 border border-[#38444D]">
+            左右どちらかのハイビスカスが光ればボーナス確定（先告知35% / 後告知65%）。
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-[10px] font-bold text-[#8899A6]">スピン履歴ログ（最新5件）</div>
+            <div id="slot-history-list" class="bg-[#15202B] border border-[#38444D] p-2 text-[11px] font-mono text-[#8899A6] space-y-0.5 max-h-24 overflow-y-auto">
+              <div>-- 履歴なし --</div>
+            </div>
+          </div>
+
+          <div class="text-[11px] text-[#8899A6] flex flex-wrap justify-between gap-1 pt-1 border-t border-[#38444D]">
+            <span>【設定3スペック】合算: 約1/163</span>
+            <span>BIG(777): 1/268 (BET×6倍)</span>
+            <span>REG(77BAR): 1/420 (BET×2.4倍)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /* ==========================================================================
+       1. 大学頻出英単語 全600語データベース（No.1〜600 / 150語×4試練）
+       ========================================================================== */
+    const RAW_600_DATA = [
+      // --- Pool 1: 物理の試練 (No.1 〜 No.150) ---
+      ["create","動詞","を創り出す; を引き起こす"],
+      ["increase","動詞","増加する; を増やす"],
+      ["improve","動詞","を向上させる; よくなる"],
+      ["mean","動詞","を意味する; (...する)つもりである"],
+      ["own","動詞","を所有している; (事実・罪など)を認める"],
+      ["include","動詞","を含む"],
+      ["consider","動詞","を見なす; について考える"],
+      ["allow","動詞","を許す; を与える; (~を)考慮に入れる"],
+      ["suggest","動詞","を提案する; を暗示する"],
+      ["produce","動詞","を生産する; を取り出す"],
+      ["decide","動詞","を決める; に決着をつける"],
+      ["offer","動詞","を提供する、申し出る"],
+      ["require","動詞","を要求する; を必要とする"],
+      ["share","動詞","を共有する; を分担する"],
+      ["store","動詞","を保存する; を蓄える"],
+      ["tend","動詞","傾向がある; を世話する"],
+      ["concern","動詞","心配している; (~に)関係する; に関連する"],
+      ["describe","動詞","について述べる、を説明する"],
+      ["involve","動詞","を関与させる; を伴う"],
+      ["reduce","動詞","を減らす; を(~に)変える"],
+      ["design","動詞","を設計する; を計画する"],
+      ["force","動詞","に強いる; を強要する"],
+      ["limit","動詞","を制限[規制]する"],
+      ["bear","動詞","に耐える; を負う; を産む; を(心に)抱く"],
+      ["affect","動詞","に影響を及ぼす; を感動させる"],
+      ["deal","動詞","を処理する; を商う; を分配する"],
+      ["avoid","動詞","を避ける"],
+      ["relate","動詞","を関連づける; (~に)関連する"],
+      ["realize","動詞","に気づく; を実現する"],
+      ["encourage","動詞","を奨励する; を励ます"],
+      ["compare","動詞","を比較する; を(~に)たとえる"],
+      ["measure","動詞","を測る; を(比較して)評価する"],
+      ["exist","動詞","存在する; 生存する"],
+      ["mark","動詞","に印をつける; を(記号で)示す; に汚れをつける"],
+      ["challenge","動詞","に異議を唱える; (人)に挑む"],
+      ["depend","動詞","頼る; ~次第である"],
+      ["object","動詞","反対する; (...)と言って反対する"],
+      ["demand","動詞","を要求する"],
+      ["found","動詞","を設立する; (理論など)を(~に基づいて)築く"],
+      ["complete","動詞","を完成させる、仕上げる"],
+      ["idea","名詞","考え、思いつき; 理解; 見解; 概念"],
+      ["accord","名詞","一致; 合意、協定"],
+      ["company","名詞","会社; 仲間; 一緒にいること; 一座"],
+      ["interest","名詞","興味; 利子; 利害"],
+      ["research","名詞","(~についての)研究、調査"],
+      ["cause","名詞","原因; 理由; 大義"],
+      ["reason","名詞","理由; (...する)根拠; 理性; 分別"],
+      ["effect","名詞","影響、効果; 結果"],
+      ["influence","名詞","影響(力)"],
+      ["situation","名詞","状況; (人の置かれた)立場"],
+      ["environment","名詞","環境"],
+      ["skill","名詞","技能; 熟練"],
+      ["matter","名詞","事柄; 問題; 事態; 困難; 物質"],
+      ["view","名詞","(~についての)見解; (特定の)見方; 眺め"],
+      ["value","名詞","価値; 価格; 評価; 価値観"],
+      ["species","名詞","(生物の)種; 種類"],
+      ["thought","名詞","考え; 思考"],
+      ["knowledge","名詞","知識; 知っていること; 認識"],
+      ["memory","名詞","記憶(力); (~の)思い出"],
+      ["practice","名詞","実践、実行; (社会の)慣習; 練習"],
+      ["benefit","名詞","利益、恩恵; 給付金"],
+      ["theory","名詞","学説; 理論; 原理; 推測"],
+      ["issue","名詞","問題(点); 発行(物); 発表"],
+      ["experiment","名詞","(~を対象とする)実験"],
+      ["article","名詞","記事; 条項; 品物"],
+      ["focus","名詞","焦点; 関心の的"],
+      ["subject","名詞","話題; 科目; 主題; 被験者"],
+      ["project","名詞","計画; 事業; 研究計画"],
+      ["quality","名詞","質; 特質"],
+      ["role","名詞","役割; (俳優などの)役"],
+      ["term","名詞","(専門)用語; 条件; 間柄; 学期"],
+      ["statement","名詞","声明; 主張; 明細書"],
+      ["material","名詞","材料、素材; 資料; 生地"],
+      ["evidence","名詞","証拠"],
+      ["source","名詞","(~の)源、根源; 出所、情報源"],
+      ["community","名詞","(共同)社会、~界; 地域社会; 地域住民"],
+      ["technology","名詞","科学技術; 応用技術"],
+      ["culture","名詞","文化; 教養; 耕作; 養殖; 培養"],
+      ["appropriate","形容詞","(~に)適切な"],
+      ["likely","形容詞","ありそうな"],
+      ["possible","形容詞","可能な; 可能性のある"],
+      ["individual","形容詞","個々の; 個人の"],
+      ["public","形容詞","公の; 公衆の; 公開の"],
+      ["common","形容詞","共通の; 普通の; 一般の"],
+      ["certain","形容詞","確信して; 確かな; ある; 一定の"],
+      ["similar","形容詞","似ている、類似した; 同様の"],
+      ["recent","形容詞","最近の"],
+      ["major","形容詞","主要な; 大きい(ほうの); 長調の"],
+      ["patient","形容詞","忍耐強い; 勤勉な"],
+      ["particular","形容詞","特定の; 特別の; (~について)やかましい"],
+      ["physical","形容詞","身体の; 物質的な; 物理学の"],
+      ["various","形容詞","さまざまな; いくつかの"],
+      ["available","形容詞","手に入る; 利用できる; 手が空いている"],
+      ["native","形容詞","出生地の; 原産の; 生得の"],
+      ["political","形容詞","政治(上)の"],
+      ["due","形容詞","予定された; (支払)期日で; しかるべき"],
+      ["blank","形容詞","空白の; 無表情な; がらんとした"],
+      ["ancient","形容詞","古代の; 昔からの"],
+      ["correct","形容詞","正しい; 適切な"],
+      ["despite","前置詞","~にもかかわらず"],
+      ["notice","動詞","に気づく"],
+      ["refer","動詞","言及する、関連する; 参照する"],
+      ["approach","動詞","に近づく; に取り組む"],
+      ["wonder","動詞","かなと思う; (に)驚く"],
+      ["imagine","動詞","(を)想像する; (を)推測する"],
+      ["recognize","動詞","を識別できる; を認める"],
+      ["solve","動詞","を解く、解明する; (困難など)を解決する"],
+      ["occur","動詞","起こる; 心に浮かぶ; 現れる"],
+      ["argue","動詞","と主張する; 議論する"],
+      ["claim","動詞","と主張する; を(自分のものとして)要求する"],
+      ["express","動詞","を表す、述べる"],
+      ["draw","動詞","を引き出す; を引く; を描く; 近づく"],
+      ["waste","動詞","を浪費する、無駄にする"],
+      ["advance","動詞","を進歩させる; を進める; 進歩する; 進む"],
+      ["spread","動詞","を広める; 広がる"],
+      ["prepare","動詞","を準備する; を調理する; (~のために)準備をする"],
+      ["gain","動詞","を獲得する; (を)増す"],
+      ["achieve","動詞","を達成する; を成し遂げる"],
+      ["establish","動詞","を確立する; を設立する"],
+      ["supply","動詞","を供給する"],
+      ["suppose","動詞","と思う; と仮定する"],
+      ["perform","動詞","(を)行う; (を)演じる、(を)演奏する"],
+      ["prefer","動詞","のほうを好む"],
+      ["determine","動詞","を決定する; を正確に知る"],
+      ["treat","動詞","を扱う; を治療する"],
+      ["prove","動詞","を証明する; 判明する、わかる"],
+      ["apply","動詞","を適用[応用]する; 申し込む; (~に)適用される"],
+      ["mention","動詞","に言及する; と言う"],
+      ["communicate","動詞","(~と)情報交換をする; を伝達する"],
+      ["contain","動詞","を含む; を収容する; (感情など)を抑える"],
+      ["contact","動詞","と連絡を取る; 接触する"],
+      ["regard","動詞","を見なす; を見る; を評価する"],
+      ["respect","動詞","を尊敬する; を尊重する"],
+      ["search","動詞","捜す; を捜索する; を詳しく調べる"],
+      ["connect","動詞","をつなぐ; を関連づける"],
+      ["decline","動詞","減少する; 衰退する; を断る"],
+      ["prevent","動詞","を妨げる; を防ぐ"],
+      ["suffer","動詞","苦しむ; 患う; (苦痛など)を経験する"],
+      ["survive","動詞","を切り抜けて生き残る; より長生きする; 生き延びる"],
+      ["publish","動詞","を出版する; を公表する"],
+      ["opportunity","名詞","機会"],
+      ["task","名詞","(課せられた)仕事、作業; 課題; タスク"],
+      ["industry","名詞","産業; 勤勉"],
+      ["medium","名詞","(情報伝達の)媒体; 手段"],
+      ["economy","名詞","経済(状態); 経済圏; 節約"],
+      ["policy","名詞","政策、方針; (個人の)主義"],
+      ["account","名詞","説明; 勘定; 口座"],
+      ["trade","名詞","貿易; 商売、取引"],
+      ["model","名詞","模範; モデル; 模型; 型"],
+      ["figure","名詞","数字; 姿; 人物; 図表"],
+
+      // --- Pool 2: 魔法の試練 (No.151 〜 No.300) ---
+      ["cell","名詞","細胞; 独房; 電池"],
+      ["image","名詞","印象、イメージ; 画像; 像"],
+      ["emotion","名詞","感情、情動; 感動"],
+      ["stress","名詞","ストレス; 圧力; 強調"],
+      ["decade","名詞","10年間"],
+      ["range","名詞","範囲; 射程距離; (同類の)組"],
+      ["character","名詞","性格、個性; 特徴; 登場人物; 文字"],
+      ["advantage","名詞","利点; 優勢; 有利"],
+      ["phrase","名詞","句; 成句; 言葉遣い"],
+      ["damage","名詞","損害、損傷; 損害賠償金"],
+      ["impact","名詞","(激しい)衝突; 衝撃; 影響(力)"],
+      ["method","名詞","方法; 体系; 秩序"],
+      ["resource","名詞","資源; 資金; 才覚"],
+      ["region","名詞","地域; 領域; 部位"],
+      ["medicine","名詞","薬; 医学"],
+      ["detail","名詞","詳細(な情報)、細部"],
+      ["feature","名詞","特徴; 顔つき; 特集記事[番組]"],
+      ["function","名詞","機能; 関数"],
+      ["access","名詞","利用、入手; 接近(の機会・方法・権利)"],
+      ["item","名詞","品目、項目; (同種の中の)~個; (短い)記事"],
+      ["income","名詞","収入; 所得"],
+      ["attitude","名詞","態度; 考え方、心構え"],
+      ["site","名詞","用地、場所; 跡地; (ウェブ)サイト"],
+      ["aspect","名詞","(物事の)側面; 観点; 様相"],
+      ["structure","名詞","構造; 体系; 構造物"],
+      ["habit","名詞","習慣、癖"],
+      ["link","名詞","関連、つながり; 交通手段; リンク"],
+      ["instance","名詞","(具体的な)例、実例; (特定の)場合"],
+      ["positive","形容詞","肯定的な; 積極的な; 確信して; 陽性の"],
+      ["negative","形容詞","否定的な; 消極的な; 陰性の"],
+      ["complex","形容詞","複雑な; 複合(体)の"],
+      ["current","形容詞","現在の; 現代の; 通用している"],
+      ["mental","形容詞","精神の; 知能の; 頭の中で行う"],
+      ["specific","形容詞","特定の; 明確な、具体的な; (~に)特有の"],
+      ["significant","形容詞","重要な、重大な; 意義深い"],
+      ["essential","形容詞","(~に)必要不可欠な; 本質的な"],
+      ["official","形容詞","公用の; 公式の; 役所の"],
+      ["financial","形容詞","財政(上)の; 財界の"],
+      ["academic","形容詞","学問の; 大学の"],
+      ["aware","形容詞","気づいて、知って"],
+      ["worth","形容詞","(...する)に値する; の価値がある"],
+      ["potential","形容詞","潜在的な; 可能性を秘めた"],
+      ["active","形容詞","積極的な; 活動的な; 効力のある"],
+      ["digital","形容詞","デジタル方式の; デジタル[数字]表示の"],
+      ["mobile","形容詞","可動[移動]式の; 流動性のある"],
+      ["novel","形容詞","斬新な、目新しい"],
+      ["plastic","形容詞","柔軟な; プラスチックの、ビニールの"],
+      ["chemical","形容詞","化学の、化学的な"],
+      ["necessary","形容詞","必要な"],
+      ["eventually","副詞","結局(は)"],
+      ["identify","動詞","を特定する; を(~と)同一視する"],
+      ["represent","動詞","を表す; を代表する; に相当する"],
+      ["indicate","動詞","を指し示す; を述べる"],
+      ["manage","動詞","をなんとか成し遂げる; を管理する"],
+      ["attend","動詞","に出席する; (を)世話する; (~に)対処[対応]する"],
+      ["maintain","動詞","を維持する; と主張する; を養う"],
+      ["survey","動詞","を調査する; をじろじろ見る; を概観する"],
+      ["replace","動詞","に取って代わる; を取り替える"],
+      ["sort","動詞","(~に)分類する; を(~から)えり分ける"],
+      ["conduct","動詞","(調査・実験など)を実施する; を導く"],
+      ["associate","動詞","を結び付けて考える; (~と)交際する"],
+      ["attempt","動詞","を試みる、企てる"],
+      ["promote","動詞","を促進する; 昇進する"],
+      ["earn","動詞","を稼ぐ; を得る; をもたらす"],
+      ["unite","動詞","を団結させる; (を)結合する; 団結する"],
+      ["feed","動詞","に食べ物[乳]を与える; に(~を)供給する; 餌を食べる"],
+      ["seek","動詞","を追い求める; (助けなど)を要請する"],
+      ["observe","動詞","に気づく; を観察する; を遵守する"],
+      ["reveal","動詞","を明らかにする; を見せる"],
+      ["estimate","動詞","と推定する; を見積もる; を評価する"],
+      ["reflect","動詞","を反映する; (を)反射する; (を)熟考する"],
+      ["attract","動詞","を引きつける"],
+      ["decrease","動詞","減少する; を減らす"],
+      ["ignore","動詞","を無視する"],
+      ["match","動詞","(と)合う; に匹敵する; 一致する"],
+      ["define","動詞","を定義する; を明確にする"],
+      ["adapt","動詞","適応する; を(~に)適合させる"],
+      ["contribute","動詞","貢献する、一因となる; (を)寄付する; (を)寄稿する"],
+      ["exchange","動詞","(を)交換する; 両替する"],
+      ["display","動詞","を示す; を発揮する; を展示[陳列]する"],
+      ["respond","動詞","反応する; 答える"],
+      ["hide","動詞","を隠す; 隠れる"],
+      ["doubt","動詞","ではないと思う; を疑う"],
+      ["remove","動詞","を取り除く; を解雇する"],
+      ["wind","動詞","(ねじなど)を巻く; (道などが)曲がりくねる; 巻きつく"],
+      ["assume","動詞","を当然のことと思う、と仮定する; 手に入れる; 引き受ける"],
+      ["relax","動詞","くつろぐ; 緩む; をくつろがせる; を緩める"],
+      ["satisfy","動詞","を満足させる; (条件など)を満たす"],
+      ["desire","動詞","を強く望む"],
+      ["succeed","動詞","(~に)成功する; (~を)継承する"],
+      ["concept","名詞","概念; 考え; (商品・販売の)コンセプト"],
+      ["fashion","名詞","流行、ファッション; 方法、流儀"],
+      ["device","名詞","装置、機器; 方策; デバイス"],
+      ["charge","名詞","料金; 世話; 管理; 告発"],
+      ["contrast","名詞","(~との)対照"],
+      ["colleague","名詞","(職場の)同僚"],
+      ["pain","名詞","苦痛、痛み; 苦悩; 骨折り"],
+      ["bill","名詞","請求書; 勘定書; 法案"],
+      ["content","名詞","内容、中身; コンテンツ"],
+      ["section","名詞","部門; 部分; 地区; 欄"],
+      ["audience","名詞","聴衆、観客; 視聴者"],
+      ["surface","名詞","表面; 外見"],
+      ["crop","名詞","作物; 収穫高"],
+      ["topic","名詞","話題、トピック; 主題"],
+      ["technique","名詞","技術; 技巧; 手法"],
+      ["status","名詞","地位; 状態"],
+      ["option","名詞","選択(の自由); 選択肢"],
+      ["reward","名詞","報酬; 報い"],
+      ["race","名詞","人種; 民族; 競争"],
+      ["crime","名詞","罪、犯罪; 違法行為"],
+      ["conflict","名詞","争い; 論争; 不一致"],
+      ["struggle","名詞","闘い; 懸命の努力"],
+      ["context","名詞","状況、背景; 文脈"],
+      ["debate","名詞","討論、論争; 討論会"],
+      ["fuel","名詞","燃料; 勢いを増加させるもの"],
+      ["pollution","名詞","汚染、公害"],
+      ["trend","名詞","(~への)傾向; 流行"],
+      ["balance","名詞","均衡、バランス; (体の)平衡; 残高"],
+      ["traffic","名詞","交通; 通行; 交通[輸送]量; (不正)取引"],
+      ["strategy","名詞","戦略"],
+      ["basis","名詞","基礎; 根拠; 基準"],
+      ["consequence","名詞","結果; 重大性"],
+      ["aim","名詞","目的、目標; 狙い"],
+      ["ancestor","名詞","祖先; 原型"],
+      ["gene","名詞","遺伝子"],
+      ["track","名詞","跡; 軌道; (鉄道の)番線; 走路"],
+      ["revolution","名詞","革命; 回転; (天体の)公転"],
+      ["progress","名詞","進歩; 前進"],
+      ["cognitive","形容詞","認知の"],
+      ["ideal","形容詞","理想的な; 観念的な"],
+      ["efficient","形容詞","効率的な; 有能な"],
+      ["universal","形容詞","普遍的な; 宇宙の; 万能の"],
+      ["vast","形容詞","莫大な; 広大な"],
+      ["extra","形容詞","追加の、余分の; 別勘定の"],
+      ["entire","形容詞","全体の、全部の; 完全な"],
+      ["familiar","形容詞","精通している; よく知られている"],
+      ["obvious","形容詞","明らかな"],
+      ["moral","形容詞","道徳(上)の、倫理的な; 道徳的な"],
+      ["ordinary","形容詞","一般の、普通の; 並の"],
+      ["equal","形容詞","(~に)等しい; 匹敵する; 平等な"],
+      ["previous","形容詞","以前の、前の"],
+      ["false","形容詞","間違った; 虚偽の; 偽の"],
+      ["rare","形容詞","まれな、珍しい; 希少な"],
+      ["legal","形容詞","法律の; 合法の"],
+      ["independent","形容詞","(~から)独立した"],
+      ["extreme","形容詞","極端な; 極度の、過激な"],
+      ["actual","形容詞","実際の、現実の"],
+      ["willing","形容詞","いとわない、かまわないと思う"],
+      ["urban","形容詞","都市の; 都会的な"],
+      ["whereas","接続詞","~するのに(対し)、~する一方"],
+
+      // --- Pool 3: 特殊の試練 (No.301 〜 No.450) ---
+      ["predict","動詞","を予言[予測]する"],
+      ["examine","動詞","を調べる; を診察する; を尋問する"],
+      ["trust","動詞","を信頼する; を(信頼して)託す"],
+      ["stick","動詞","を動けなくする; を突き刺す; (~に)くっつく"],
+      ["emerge","動詞","現れる; 明らかになる; 台頭する"],
+      ["vary","動詞","さまざまである; 変わる; を変える"],
+      ["release","動詞","を放出する; を解放する; を発表する"],
+      ["divide","動詞","を分ける; 分かれる"],
+      ["enable","動詞","(人)が...できるようにする; を可能にする"],
+      ["judge","動詞","(を)判断する; に判決を下す"],
+      ["rely","動詞","頼る"],
+      ["engage","動詞","を従事させる; を(~として)雇う; (~に)従事する"],
+      ["shift","動詞","を変える、移す; 変わる; 移動する"],
+      ["adopt","動詞","を採用する; (態度など)をとる; を養子にする"],
+      ["acquire","動詞","を得る; を習得する"],
+      ["expand","動詞","拡大する; (を)詳説する"],
+      ["refuse","動詞","を拒む; を断る; 拒絶する"],
+      ["strike","動詞","の心を打つ; を襲う; を打つ; (に)ぶつかる"],
+      ["repeat","動詞","(を)繰り返す; を復唱する"],
+      ["consume","動詞","を消費する; を食べる、飲む"],
+      ["confuse","動詞","を混同する; を当惑させる"],
+      ["select","動詞","を選ぶ、えり抜く"],
+      ["evolve","動詞","(徐々に)発展する; 進化する"],
+      ["convince","動詞","を納得[確信]させる"],
+      ["recall","動詞","を思い出す; を呼び戻す"],
+      ["destroy","動詞","を破壊する; (人)を破滅させる"],
+      ["preserve","動詞","を保存する; を保持する; を保護する"],
+      ["organize","動詞","を準備する; を組織する"],
+      ["warn","動詞","(人)に(~を)警告[注意]する"],
+      ["address","動詞","(問題など)に対処する; に演説する; を出す"],
+      ["operate","動詞","を操作する; 機能する; 手術する"],
+      ["participate","動詞","参加する"],
+      ["surround","動詞","を取り巻く; にまつわる"],
+      ["flow","動詞","流れる; (~から)生じる"],
+      ["bore","動詞","(人)を退屈させる、うんざりさせる"],
+      ["complain","動詞","(と)不平[苦情]を言う; 訴える"],
+      ["host","動詞","を主催する; のホスト役を務める"],
+      ["combine","動詞","を(~と)結び付ける; (~と)結び付く"],
+      ["extend","動詞","を伸[延]ばす; 伸びる; 及ぶ"],
+      ["appreciate","動詞","を正当に評価する; を鑑賞する; を感謝する"],
+      ["target","名詞","(到達・攻撃)目標; 的"],
+      ["element","名詞","要素、成分; 元素; 少しの"],
+      ["principle","名詞","原則、原理; 主義、信条"],
+      ["phenomenon","名詞","現象"],
+      ["atmosphere","名詞","大気; 雰囲気"],
+      ["origin","名詞","起源; 源"],
+      ["personality","名詞","個性、性格"],
+      ["capacity","名詞","(最大)容量、収容能力; (潜在)能力"],
+      ["profit","名詞","利益; 収益(率); 得"],
+      ["circumstance","名詞","状況、事情; 境遇"],
+      ["manner","名詞","作法; 方法; 物腰"],
+      ["threat","名詞","脅威; (悪い)兆し; 脅迫"],
+      ["resident","名詞","居住者; 滞在者"],
+      ["wealth","名詞","富; 資源; 富裕"],
+      ["institution","名詞","機関; 協会; 施設; 制度"],
+      ["authority","名詞","(関係)当局; 権威; 権限"],
+      ["vote","名詞","投票; 投票結果; 選挙権"],
+      ["sight","名詞","光景; 名所; 見(え)ること; 視野; 視力"],
+      ["campaign","名詞","運動; 軍事行動"],
+      ["fund","名詞","基金、資金"],
+      ["web","名詞","ウェブ; (クモの)巣"],
+      ["symbol","名詞","象徴、シンボル; 記号; 標章"],
+      ["analysis","名詞","分析(結果)"],
+      ["version","名詞","(本・製品などの)版; 解釈"],
+      ["perspective","名詞","観点、見方; 大局観; 遠近法"],
+      ["crisis","名詞","危機"],
+      ["disaster","名詞","災害; 惨事"],
+      ["lecture","名詞","講義、講演; 説教"],
+      ["psychology","名詞","心理学; 心理(状態)"],
+      ["gender","名詞","(社会的・文化的)性、性別"],
+      ["custom","名詞","(社会的な)慣習; 税関; 関税"],
+      ["court","名詞","裁判所、法廷; 裁判; 宮廷; 中庭"],
+      ["desert","名詞","砂漠; 不毛の地"],
+      ["soil","名詞","土地、土壌; (悪事などの)温床"],
+      ["agriculture","名詞","農業; 農学、畜産"],
+      ["fossil","名詞","化石; 時代遅れの人[物]"],
+      ["document","名詞","(公)文書、書類; 記録、資料"],
+      ["vocabulary","名詞","語彙"],
+      ["intelligent","形容詞","聡明な; 知能を有する"],
+      ["conscious","形容詞","意識して、気づいて"],
+      ["capable","形容詞","能力がある; 有能な"],
+      ["accurate","形容詞","正確な; 精密な"],
+      ["fundamental","形容詞","基本的な; 必須の"],
+      ["artificial","形容詞","人工の; 不自然な"],
+      ["firm","形容詞","確固たる; 堅固な; 安定した"],
+      ["overall","形容詞","総合的な; 全体的な"],
+      ["rural","形容詞","田舎の、田園の"],
+      ["military","形容詞","軍の; 軍事(用)の"],
+      ["nuclear","形容詞","核の、原子力の"],
+      ["biological","形容詞","生物学(上)の"],
+      ["constant","形容詞","絶え間ない; 一定の"],
+      ["severe","形容詞","(人・規律・事態・天気などが)厳しい; 猛烈な"],
+      ["visual","形容詞","視覚の; 目に見える"],
+      ["enormous","形容詞","莫大な、巨大な"],
+      ["convenient","形容詞","便利な、都合のいい"],
+      ["domestic","形容詞","家庭の; 国内の; (動物が)飼いならされた"],
+      ["mass","形容詞","大規模な、大量の; 大衆(向け)の"],
+      ["typical","形容詞","典型的な; (~に)特有の"],
+      ["overseas","副詞","海外へ[に、で]"],
+      ["nevertheless","副詞","それにもかかわらず"],
+      ["demonstrate","動詞","を論証[証明]する; デモをする"],
+      ["behave","動詞","振る舞う; 作動する"],
+      ["educate","動詞","を教育する; に教える; (能力など)を養う"],
+      ["purchase","動詞","を購入する"],
+      ["recommend","動詞","を勧める"],
+      ["admit","動詞","(を)(しぶしぶ)認める; に(~への)入場を認める"],
+      ["generate","動詞","を生み出す; (電気など)を発生させる"],
+      ["explore","動詞","(を)調査[探究]する; (を)探検[探査]する"],
+      ["amaze","動詞","をびっくりさせる"],
+      ["tear","動詞","を引き裂く; 裂ける"],
+      ["settle","動詞","を解決する; (に)移り住む; を落ち着かせる"],
+      ["afford","動詞","を持つ[する]余裕がある; を与える"],
+      ["conclude","動詞","と結論づける; を締めくくる; を締結する"],
+      ["advertise","動詞","を宣伝する; (~を求める)広告を出す"],
+      ["encounter","動詞","に遭遇する; に(思いがけず)出会う"],
+      ["remind","動詞","に思い出させる"],
+      ["locate","動詞","位置する; の位置を探し当てる"],
+      ["aid","動詞","を援助する、助ける"],
+      ["bite","動詞","(を)かむ、(に)かみつく; (を)刺す"],
+      ["deliver","動詞","を配達する; (演説・講義)をする; 子を産む"],
+      ["perceive","動詞","に気づく; を知覚する; を理解する"],
+      ["distinguish","動詞","を区別する"],
+      ["imply","動詞","を暗に意味する; を必然的に伴う"],
+      ["handle","動詞","を処理する、扱う; を論じる; を商う"],
+      ["praise","動詞","を(~のことで)賞賛する; 賛美する"],
+      ["appeal","動詞","訴える; 抗議する; (上級審に)上訴する"],
+      ["insist","動詞","(を)強く主張する; 要求する"],
+      ["compete","動詞","競う; (~に)匹敵する"],
+      ["rank","動詞","を位置づける、評価する; (ある地位に)位置する"],
+      ["deny","動詞","を否定する; を拒む"],
+      ["reject","動詞","を拒否する"],
+      ["intend","動詞","を意図する"],
+      ["expose","動詞","をさらす; を暴露する; を露出する"],
+      ["favor","動詞","に賛成する; を好む; をひいきする"],
+      ["inspire","動詞","(人)を奮起させる; を喚起する"],
+      ["propose","動詞","を提案する; をもくろむ; 結婚を申し込む"],
+      ["spell","動詞","(語)をつづる; という語になる"],
+      ["breathe","動詞","呼吸する; を吸う"],
+      ["repair","動詞","を修理する; を修復する"],
+      ["consist","動詞","(~から)成る; (~に)ある"],
+      ["comment","名詞","意見、コメント; 批判"],
+      ["instruction","名詞","指示; (製品の)使用書"],
+      ["religion","名詞","宗教; 信条; 信仰(心)"],
+      ["neighborhood","名詞","地域; 近所"],
+      ["laboratory","名詞","実験室、研究室"],
+      ["presence","名詞","存在; 出席; 面前"],
+      ["confidence","名詞","自信; 信頼; 秘密"],
+      ["harm","名詞","害、損害"],
+      ["instrument","名詞","器具; 楽器"],
+      ["category","名詞","部類、区分; 範疇"],
+
+      // --- Pool 4: 極限の試練 (No.451 〜 No.600) ---
+      ["capital","名詞","資本; 首都; 大文字"],
+      ["outcome","名詞","結果; 成果"],
+      ["notion","名詞","概念、観念; 見解; 意向"],
+      ["review","名詞","(書物などの)論評; 再調査; 復習"],
+      ["trait","名詞","特性"],
+      ["diversity","名詞","多様性; 相違点"],
+      ["victim","名詞","犠牲(者)、被害者"],
+      ["occasion","名詞","場合、時; 行事; 機会"],
+      ["facility","名詞","施設、設備; 機能; 才能"],
+      ["stock","名詞","在庫品; 蓄え; 株"],
+      ["conference","名詞","会議; 協議"],
+      ["humanity","名詞","人類; 人間性; 人情; 人文科学"],
+      ["dialect","名詞","方言"],
+      ["proportion","名詞","割合; 部分; 釣り合い"],
+      ["tip","名詞","助言、秘訣; チップ; 先端"],
+      ["lawyer","名詞","弁護士"],
+      ["stuff","名詞","(漠然と)物; 素材; 素質"],
+      ["comfort","名詞","快適さ; 慰め"],
+      ["philosophy","名詞","哲学; 原理; 人生観"],
+      ["mammal","名詞","哺乳動物"],
+      ["quantity","名詞","量; 分量"],
+      ["landscape","名詞","風景; 領域; 状況"],
+      ["tribe","名詞","部族; 仲間"],
+      ["organ","名詞","器官、臓器; 組織; (パイプ)オルガン"],
+      ["trial","名詞","試み、(品質・性能などの)試験; 裁判; 試用期間"],
+      ["norm","名詞","規範; 標準"],
+      ["code","名詞","規範; 暗号; 法典"],
+      ["substance","名詞","物質; 実体; 趣旨"],
+      ["multiple","形容詞","多様な; 種々雑多な"],
+      ["numerous","形容詞","非常に数の多い"],
+      ["narrow","形容詞","狭い; 細い; 限られた"],
+      ["widespread","形容詞","広範囲にわたる; 広く普及した"],
+      ["sufficient","形容詞","(~に; ...するのに)十分な"],
+      ["proper","形容詞","適切な; 正式の; 主要な; (~に)固有の"],
+      ["linguistic","形容詞","言語の、言語学の"],
+      ["annual","形容詞","年1回の、例年の; 1年間の"],
+      ["contemporary","形容詞","現代の; 同時代の; 同年輩の"],
+      ["contrary","形容詞","(~と)反対の"],
+      ["strict","形容詞","(規則などが)厳しい; 厳格な"],
+      ["civil","形容詞","市民の; 民間の; 民事の"],
+      ["odd","形容詞","奇妙な; 奇数の"],
+      ["unknown","形容詞","不明の; (~に)知られていない、無名の"],
+      ["superior","形容詞","よりすぐれた"],
+      ["sensitive","形容詞","敏感な; 神経質な; 微妙な"],
+      ["violent","形容詞","(人・気質などが)激しい; 暴力的な"],
+      ["virtual","形容詞","仮想の; 事実上の"],
+      ["regardless","副詞","(~に)かまわない、無頓着な"],
+      ["immediate","形容詞","即座の; 当面の; すぐそばの; 直接の"],
+      ["crucial","形容詞","重要な"],
+      ["somewhat","副詞","いくぶん、多少"],
+      ["interpret","動詞","を解釈する; (を)通訳する"],
+      ["translate","動詞","を翻訳する; を(~に)変える"],
+      ["concentrate","動詞","(を)集中する"],
+      ["request","動詞","に(...するように)頼む; を要請する"],
+      ["criticize","動詞","を批判する; を批評する"],
+      ["overcome","動詞","を克服する"],
+      ["obtain","動詞","を得る"],
+      ["inform","動詞","に知らせる; 情報を提供する"],
+      ["ensure","動詞","を確実にする; を守る"],
+      ["announce","動詞","を発表[公表]する、知らせる; (物事が)を告げる"],
+      ["grant","動詞","(人)に(許可・権利など)を与える; を認める"],
+      ["freeze","動詞","凍る; を凍らせる; (計画・資金など)を凍結する"],
+      ["oppose","動詞","に反対する; を対抗[対比]させる"],
+      ["differ","動詞","異なる"],
+      ["hate","動詞","をひどく嫌う; を残念に思う"],
+      ["emphasize","動詞","を強調する; を重視する"],
+      ["employ","動詞","を雇う; を使う"],
+      ["credit","動詞","(功績など)を(~に)帰する; を信じる"],
+      ["transform","動詞","を変える; 変わる"],
+      ["construct","動詞","を建設する; を構成する"],
+      ["arise","動詞","生じる"],
+      ["beat","動詞","を打ち負かす; (を)打つ、たたく"],
+      ["regret","動詞","を後悔する"],
+      ["alter","動詞","を変える; 変わる"],
+      ["absorb","動詞","を吸収する; を併合する; を夢中にさせる"],
+      ["disappoint","動詞","を失望させる; (希望など)をくじく"],
+      ["cure","動詞","を治す; を取り除く; (病気が)治る"],
+      ["transport","動詞","を輸送する; を運ぶ"],
+      ["rush","動詞","急いで行く; 性急に行動する; をせき立てる"],
+      ["hang","動詞","を掛ける; を絞首刑にする; 垂れ(下が)る"],
+      ["blame","動詞","を責める; の責任を負わせる"],
+      ["ban","動詞","を(法的に)禁止する; を締め出す"],
+      ["fascinate","動詞","を魅了する"],
+      ["recover","動詞","回復する; を取り戻す"],
+      ["celebrate","動詞","を祝う; を挙行する"],
+      ["manufacture","動詞","を製造する; をでっち上げる"],
+      ["interact","動詞","影響し合う; 相互に作用する"],
+      ["arrange","動詞","の段取りをつける; を手配する; を配置する"],
+      ["adjust","動詞","を調整する; を適合させる; 順応する"],
+      ["confirm","動詞","を確認する; を裏づける"],
+      ["insight","名詞","見識、理解(力); 洞察力"],
+      ["innovation","名詞","革新; 新機軸"],
+      ["budget","名詞","予算; 経費"],
+      ["fee","名詞","料金; 謝礼"],
+      ["expense","名詞","経費; 費用; 犠牲"],
+      ["debt","名詞","借金、負債; 恩義"],
+      ["loan","名詞","貸付金、融資; 貸すこと"],
+      ["duty","名詞","義務; 職務; 関税"],
+      ["alarm","名詞","不安、恐れ; 警報装置"],
+      ["emergency","名詞","緊急(事態)"],
+      ["democracy","名詞","民主主義、民主政治; 民主国家"],
+      ["minister","名詞","大臣; (プロテスタント系の)聖職者"],
+      ["fellow","名詞","仲間、同僚; 同級生; 男"],
+      ["candidate","名詞","(~の)候補(者); 志願者"],
+      ["corporation","名詞","(大)企業; 法人"],
+      ["stereotype","名詞","固定観念; 決まり文句"],
+      ["route","名詞","道(筋); 路線、ルート; (~の)手段"],
+      ["disorder","名詞","障害、(心身の)不調; 混乱"],
+      ["depression","名詞","憂うつ; うつ病; 不況; 低気圧"],
+      ["weapon","名詞","兵器、武器"],
+      ["immigration","名詞","(他国からの)移民、移住; 入国管理"],
+      ["barrier","名詞","(~に対する)障壁; 防壁"],
+      ["disadvantage","名詞","不利(な点); 障害; (信用などの)損失"],
+      ["mood","名詞","気分; 機嫌; 雰囲気"],
+      ["motion","名詞","動き、動作; 運動; 動議"],
+      ["routine","名詞","決まり切った仕事; いつもの手順"],
+      ["discipline","名詞","規律、しつけ; 訓練; 懲戒; 学問分野"],
+      ["myth","名詞","作り話; 神話"],
+      ["hypothesis","名詞","仮説; 憶測"],
+      ["physician","名詞","医師; 内科医"],
+      ["client","名詞","顧客; (弁護士などの)依頼人"],
+      ["colony","名詞","植民地; 集団居住地; (動植物の)コロニー"],
+      ["statistics","名詞","統計; 統計学"],
+      ["grain","名詞","穀物; 粒; きめ"],
+      ["ingredient","名詞","材料、成分; (成功の)要因"],
+      ["treasure","名詞","宝物、財宝; 財産"],
+      ["contract","名詞","契約(書); 協定"],
+      ["welfare","名詞","福祉、幸福"],
+      ["prime","形容詞","主要な、最も重要な; 最適な; 極上の"],
+      ["curious","形容詞","好奇心の強い; 奇妙な"],
+      ["dramatic","形容詞","劇的な; 演劇の"],
+      ["distinct","形容詞","明らかに異なる; 明瞭な"],
+      ["anxious","形容詞","心配して; 切望して"],
+      ["vital","形容詞","必要不可欠な; 活気のある; 生命にかかわる"],
+      ["conventional","形容詞","従来の; 月並みな"],
+      ["abstract","形容詞","抽象的な"],
+      ["minor","形容詞","重要でない; 小さい"],
+      ["extraordinary","形容詞","並はずれた; 異常な、驚くべき"],
+      ["stable","形容詞","安定した; 動じない"],
+      ["flexible","形容詞","融通の利く、柔軟な"],
+      ["brief","形容詞","簡潔な; 短い"],
+      ["aggressive","形容詞","攻撃的な; 意欲的な"],
+      ["visible","形容詞","(目に)見える; 明白な"],
+      ["unexpected","形容詞","思いがけない、不意の"],
+      ["ethnic","形容詞","民族の、人種の; 民族特有の"],
+      ["alien","形容詞","(~にとって)異質の; 外国の; 宇宙人の"],
+      ["initial","形容詞","初めの"],
+      ["exact","形容詞","正確な; まさにその"],
+      ["precise","形容詞","正確な; 精密な; まさにその"],
+      ["latter","形容詞","後者の、後半の"]
+    ];
+
+    const POOL_KEYS = ["phys", "mag", "spec", "ext"];
+    const ALL_WORDS = RAW_600_DATA.map((row, index) => {
+      const poolIndex = Math.floor(index / 150);
+      return {
+        num: index + 1,
+        id: `w_${index + 1}`,
+        pool: POOL_KEYS[poolIndex] || "ext",
+        word: row[0],
+        pos: row[1],
+        meaning: row[2]
+      };
+    });
+
+    /* ==========================================================================
+       2. キャラクター定義（クリックで画像変更＆localStorage保存対応）
+       ========================================================================== */
+    function makeDefaultSvgAvatar(title, sub, bgHex, accentHex) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400">
+        <rect width="300" height="400" fill="${bgHex}"/>
+        <rect x="12" y="12" width="276" height="376" fill="none" stroke="${accentHex}" stroke-width="3"/>
+        <polygon points="150,70 215,185 85,185" fill="${accentHex}" opacity="0.25"/>
+        <circle cx="150" cy="145" r="46" fill="none" stroke="${accentHex}" stroke-width="4"/>
+        <text x="150" y="245" fill="#F7F9F9" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="middle">${title}</text>
+        <text x="150" y="275" fill="${accentHex}" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">${sub}</text>
+        <text x="150" y="345" fill="#8899A6" font-family="sans-serif" font-size="12" text-anchor="middle">[タップして画像をセット]</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    const CHARACTER_DEFS = [
+      {
+        id: "chifon",
+        name: "風魔拳法 チーフォン",
+        attr: "phys",
+        attrLabel: "物理",
+        attrColor: "#FF4D4F",
+        defaultImg: makeDefaultSvgAvatar("風魔拳法 チーフォン", "PHYSICAL FIGHTER", "#2A151B", "#FF4D4F"),
+        baseHp: 280,
+        baseAtk: 95,
+        hpGrowth: 38,
+        atkGrowth: 16,
+        abilities: [
+          {
+            id: "c1",
+            name: "連撃の構え",
+            desc: "連続正解3回以上で攻撃倍率の上昇幅が+0.25xずつ加速する。",
+            cost: { phys: 6, mag: 0, spec: 2 }
+          },
+          {
+            id: "c2",
+            name: "背水の拳",
+            desc: "HP50%以下で攻撃発動時、最終倍率をさらに1.5倍にする。",
+            cost: { phys: 14, mag: 2, spec: 4 }
+          },
+          {
+            id: "c3",
+            name: "不屈の闘志",
+            desc: "1バトルに1度、致死ダメージをHP1で耐え、次ターンの初期倍率を+1.0xする。",
+            cost: { phys: 24, mag: 4, spec: 8 }
+          }
+        ]
+      },
+      {
+        id: "lucifer",
+        name: "堕天顕現 ルシファー",
+        attr: "mag",
+        attrLabel: "魔法",
+        attrColor: "#B37FEB",
+        defaultImg: makeDefaultSvgAvatar("堕天顕現 ルシファー", "FALLEN MAGICIAN", "#1E162B", "#B37FEB"),
+        baseHp: 240,
+        baseAtk: 115,
+        hpGrowth: 30,
+        atkGrowth: 21,
+        abilities: [
+          {
+            id: "l1",
+            name: "魔力共鳴",
+            desc: "攻撃時、現在の倍率に応じた固定貫通ダメージ（倍率 × 45）を追加で与える。",
+            cost: { phys: 2, mag: 6, spec: 0 }
+          },
+          {
+            id: "l2",
+            name: "堕天の吸収",
+            desc: "倍率2.0x以上で攻撃した時、与えたダメージの25%分パーティー全体のHPを回復する。",
+            cost: { phys: 4, mag: 14, spec: 2 }
+          },
+          {
+            id: "l3",
+            name: "終焉の宣告",
+            desc: "倍率3.0x以上で攻撃すると、ボスの次ターンの攻撃力を40%ダウンさせる。",
+            cost: { phys: 6, mag: 24, spec: 6 }
+          }
+        ]
+      },
+      {
+        id: "appleboy",
+        name: "アップルパイの少年",
+        attr: "spec",
+        attrLabel: "特殊",
+        attrColor: "#FAAD14",
+        defaultImg: makeDefaultSvgAvatar("アップルパイの少年", "SPECIAL TACTICIAN", "#262014", "#FAAD14"),
+        baseHp: 320,
+        baseAtk: 78,
+        hpGrowth: 45,
+        atkGrowth: 13,
+        abilities: [
+          {
+            id: "a1",
+            name: "焼きたての恵み",
+            desc: "自身が攻撃担当のターン、問題に正解するたび全体HPを25回復＆倍率+0.15x加算。",
+            cost: { phys: 2, mag: 2, spec: 6 }
+          },
+          {
+            id: "a2",
+            name: "ティータイムの奇跡",
+            desc: "初手ミス時、1バトルに1回だけミスを無効化してターン終了を防ぐ。",
+            cost: { phys: 4, mag: 4, spec: 14 }
+          },
+          {
+            id: "a3",
+            name: "黄金パイの増幅",
+            desc: "攻撃発動時、最終ダメージを1.35倍に底上げし、次ターンの初期倍率を1.25xにする。",
+            cost: { phys: 8, mag: 8, spec: 22 }
+          }
+        ]
+      }
+    ];
+
+    /* ==========================================================================
+       3. セーブデータ＆永続化
+       ========================================================================== */
+    const SAVE_KEY = "word_trials_rpg_600_v1";
+
+    let state = {
+      gp: 50,
+      mats: { phys: 3, mag: 3, spec: 3 },
+      mastered: {},
+      chars: {
+        chifon: { lv: 1, abilities: [], customImg: "" },
+        lucifer: { lv: 1, abilities: [], customImg: "" },
+        appleboy: { lv: 1, abilities: [], customImg: "" }
+      },
+      slotStats: {
+        spins: 0,
+        big: 0,
+        reg: 0,
+        diff: 0,
+        history: []
+      },
+      bossClears: {}
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            mats: { ...state.mats, ...(parsed.mats || {}) },
+            mastered: { ...(parsed.mastered || {}) },
+            chars: {
+              chifon: { ...state.chars.chifon, ...(parsed.chars?.chifon || {}) },
+              lucifer: { ...state.chars.lucifer, ...(parsed.chars?.lucifer || {}) },
+              appleboy: { ...state.chars.appleboy, ...(parsed.chars?.appleboy || {}) }
+            },
+            slotStats: { ...state.slotStats, ...(parsed.slotStats || {}) }
+          };
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      updateHeaderUI();
+    }
+
+    function updateHeaderUI() {
+      document.getElementById("hdr-gp").textContent = state.gp;
+      document.getElementById("hdr-mat-phys").textContent = state.mats.phys;
+      document.getElementById("hdr-mat-mag").textContent = state.mats.mag;
+      document.getElementById("hdr-mat-spec").textContent = state.mats.spec;
+      const mCount = Object.keys(state.mastered).length;
+      document.getElementById("hdr-mastered").textContent = `${mCount}/${ALL_WORDS.length}`;
+      document.getElementById("db-total-count").textContent = `${ALL_WORDS.length}語`;
+    }
+
+    function getCharComputedStats(charId) {
+      const def = CHARACTER_DEFS.find(c => c.id === charId);
+      const user = state.chars[charId];
+      const maxHp = def.baseHp + (user.lv - 1) * def.hpGrowth;
+      const atk = def.baseAtk + (user.lv - 1) * def.atkGrowth;
+      const nextLvGp = Math.floor(10 * Math.pow(1.25, user.lv - 1));
+      const imgSrc = user.customImg && user.customImg.length > 0 ? user.customImg : def.defaultImg;
+      return {
+        ...def,
+        lv: user.lv,
+        abilitiesUnlocked: user.abilities,
+        imgSrc,
+        maxHp,
+        atk,
+        nextLvGp
+      };
+    }
+
+    /* ==========================================================================
+       4. Web Audio API 効果音 & Web Speech API 発音
+       ========================================================================== */
+    let soundOn = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById("hdr-sound-btn").textContent = soundOn ? "SFX:ON" : "SFX:OFF";
+    }
+
+    function beep(freq, type = "square", dur = 0.08, vol = 0.08, delay = 0) {
+      if (!soundOn) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      g.gain.setValueAtTime(vol, ctx.currentTime + delay);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + dur);
+    }
+
+    function sfxCorrect(step = 0) {
+      const m = Math.min(1.6, 1 + step * 0.05);
+      beep(587.33 * m, "triangle", 0.07, 0.11, 0);
+      beep(880 * m, "triangle", 0.13, 0.11, 0.05);
+    }
+
+    function sfxWrong() {
+      beep(180, "sawtooth", 0.14, 0.12, 0);
+      beep(130, "sawtooth", 0.18, 0.12, 0.08);
+    }
+
+    function sfxHeavyHit() {
+      beep(95, "sawtooth", 0.15, 0.16, 0);
+      beep(55, "square", 0.2, 0.16, 0.04);
+    }
+
+    function sfxHibiscusGako() {
+      beep(110, "sawtooth", 0.12, 0.22, 0);
+      beep(1318.5, "square", 0.14, 0.15, 0.05);
+      beep(1567.98, "square", 0.14, 0.15, 0.16);
+      beep(2093.0, "square", 0.34, 0.18, 0.27);
+    }
+
+    function speakEnglish(text) {
+      if (!soundOn || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "en-US";
+        u.rate = 1.05;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function shakeViewport() {
+      const el = document.getElementById("main-viewport");
+      el.classList.remove("shake-hit");
+      void el.offsetWidth;
+      el.classList.add("shake-hit");
+    }
+
+    /* ==========================================================================
+       5. モード切替
+       ========================================================================== */
+    function switchMode(mode) {
+      ["explore", "train", "boss", "slot"].forEach(m => {
+        document.getElementById(`mode-${m}`).classList.toggle("hidden", m !== mode);
+        const btn = document.getElementById(`tab-btn-${m}`);
+        if (m === mode) {
+          btn.className = "py-3 border-r border-[#38444D] border-b-2 border-b-[#1DA1F2] text-[#F7F9F9] bg-[#1E2D3D]";
+        } else {
+          btn.className = "py-3 border-r border-[#38444D] text-[#8899A6] hover:text-[#F7F9F9]";
+        }
+      });
+
+      if (mode === "train") renderTrainMode();
+      if (mode === "boss") renderBossList();
+    }
+
+    /* ==========================================================================
+       6. MODE 1: 探索（4つの試練[各150語] ＋ 王道の試練[600語] ＋ Anki復習キュー）
+       ========================================================================== */
+    let trialSession = null;
+
+    function getSelectedRoyalPools() {
+      const checks = document.querySelectorAll("#royal-pool-checkboxes input[type='checkbox']:checked");
+      return Array.from(checks).map(c => c.value);
+    }
+
+    function updateRoyalPreview() {
+      const pools = getSelectedRoyalPools();
+      const btn = document.getElementById("btn-start-royal");
+      const sizeEl = document.getElementById("royal-word-pool-size");
+      const countWords = ALL_WORDS.filter(w => pools.includes(w.pool)).length;
+
+      sizeEl.textContent = `対象単語数: ${countWords}語`;
+
+      if (pools.length === 0) {
+        btn.disabled = true;
+        btn.textContent = "試練範囲を1つ以上選択してください";
+      } else {
+        btn.disabled = false;
+        btn.textContent = `王道の試練へ出発 (1問正解 = +${pools.length * 2} GP)`;
+      }
+    }
+
+    function startTrial(type) {
+      let pools = [];
+      let title = "";
+      let gpPerCorrect = 1;
+      let matDropType = null;
+
+      if (type === "royal") {
+        pools = getSelectedRoyalPools();
+        if (pools.length === 0) return;
+        const poolWordCount = ALL_WORDS.filter(w => pools.includes(w.pool)).length;
+        title = `王道の試練 (${pools.length}試練選択 / ${poolWordCount}語範囲)`;
+        gpPerCorrect = pools.length * 2;
+        matDropType = "random";
+      } else if (type === "phys") {
+        pools = ["phys"];
+        title = "物理の試練 (No.1〜150)";
+        gpPerCorrect = 1;
+        matDropType = "phys";
+      } else if (type === "mag") {
+        pools = ["mag"];
+        title = "魔法の試練 (No.151〜300)";
+        gpPerCorrect = 1;
+        matDropType = "mag";
+      } else if (type === "spec") {
+        pools = ["spec"];
+        title = "特殊の試練 (No.301〜450)";
+        gpPerCorrect = 1;
+        matDropType = "spec";
+      } else if (type === "ext") {
+        pools = ["ext"];
+        title = "極限の試練 (No.451〜600)";
+        gpPerCorrect = 1;
+        matDropType = "random";
+      }
+
+      const candidateWords = ALL_WORDS.filter(w => pools.includes(w.pool));
+      const picked20 = [...candidateWords].sort(() => Math.random() - 0.5).slice(0, 20);
+
+      const queue = picked20.map(w => ({
+        wordObj: w,
+        timesSeen: 0,
+        wrongCount: 0,
+        graduated: false
+      }));
+
+      trialSession = {
+        type,
+        title,
+        gpPerCorrect,
+        matDropType,
+        queue,
+        graduatedCount: 0,
+        earnedGp: 0,
+        earnedMats: { phys: 0, mag: 0, spec: 0 },
+        currentItem: null,
+        answered: false
+      };
+
+      document.getElementById("explore-menu").classList.add("hidden");
+      document.getElementById("explore-session").classList.remove("hidden");
+      document.getElementById("explore-question-card").classList.remove("hidden");
+      document.getElementById("explore-complete-card").classList.add("hidden");
+      document.getElementById("trial-session-title").textContent = title;
+
+      renderNextTrialCard();
+    }
+
+    function renderNextTrialCard() {
+      if (!trialSession) return;
+
+      if (trialSession.queue.length === 0) {
+        finishTrial();
+        return;
+      }
+
+      trialSession.currentItem = trialSession.queue.shift();
+      trialSession.currentItem.timesSeen += 1;
+      trialSession.answered = false;
+
+      const item = trialSession.currentItem;
+      const w = item.wordObj;
+
+      document.getElementById("trial-graduated-count").textContent = trialSession.graduatedCount;
+      document.getElementById("trial-queue-len").textContent = trialSession.queue.length + 1;
+      document.getElementById("trial-earned-gp").textContent = trialSession.earnedGp;
+
+      const tagEl = document.getElementById("trial-word-tag");
+      if (item.wrongCount > 0) {
+        tagEl.textContent = `No.${w.num} • ANKI RE-LEARNING (誤答復習)`;
+        tagEl.className = "text-[11px] font-black px-2 py-0.5 bg-[#FF4D4F]/20 border border-[#FF4D4F] text-[#FF4D4F]";
+      } else if (item.timesSeen > 1) {
+        tagEl.textContent = `No.${w.num} • ANKI RETENTION CHECK (定着確認再出題)`;
+        tagEl.className = "text-[11px] font-black px-2 py-0.5 bg-[#1DA1F2]/20 border border-[#1DA1F2] text-[#1DA1F2]";
+      } else {
+        tagEl.textContent = `No.${w.num} • NEW CARD`;
+        tagEl.className = "text-[11px] font-black px-2 py-0.5 bg-[#15202B] border border-[#38444D] text-[#8899A6]";
+      }
+
+      document.getElementById("trial-word-text").textContent = w.word;
+      document.getElementById("trial-word-pos").textContent = `[${w.pos}]`;
+
+      const distractors = ALL_WORDS
+        .filter(other => other.id !== w.id)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+      const choices = [w, ...distractors].sort(() => Math.random() - 0.5);
+
+      const choicesBox = document.getElementById("trial-choices");
+      choicesBox.innerHTML = choices.map((c, idx) => `
+        <button onclick="answerTrialChoice('${c.id}', this)"
+          class="trial-choice-btn sharp-btn sharp-card p-3.5 text-left font-bold text-sm hover:border-[#1DA1F2] flex items-center gap-2">
+          <span class="text-xs font-black text-[#8899A6]">${idx + 1}.</span>
+          <span>${c.meaning}</span>
+        </button>
+      `).join("");
+
+      document.getElementById("trial-answer-reveal").classList.add("hidden");
+    }
+
+    function speakTrialWord() {
+      if (trialSession && trialSession.currentItem) {
+        speakEnglish(trialSession.currentItem.wordObj.word);
+      }
+    }
+
+    function answerTrialChoice(selectedId, btnEl) {
+      if (!trialSession || trialSession.answered) return;
+      trialSession.answered = true;
+
+      const item = trialSession.currentItem;
+      const w = item.wordObj;
+      const isCorrect = selectedId === w.id;
+      speakEnglish(w.word);
+
+      document.querySelectorAll(".trial-choice-btn").forEach(btn => {
+        btn.disabled = true;
+        if (btn.textContent.includes(w.meaning)) {
+          btn.classList.add("choice-correct-green");
+        }
+      });
+
+      const revealBox = document.getElementById("trial-answer-reveal");
+      const resLabel = document.getElementById("trial-result-label");
+      const dropInfo = document.getElementById("trial-drop-info");
+      const srsNote = document.getElementById("trial-srs-note");
+
+      revealBox.classList.remove("hidden", "border-l-[#17BF63]", "border-l-[#FF4D4F]");
+
+      if (isCorrect) {
+        sfxCorrect(trialSession.graduatedCount % 6);
+        revealBox.classList.add("border-l-[#17BF63]");
+        resLabel.textContent = "正解";
+        resLabel.className = "text-base font-black text-[#17BF63]";
+
+        state.mastered[w.id] = (state.mastered[w.id] || 0) + 1;
+
+        const gpGain = trialSession.gpPerCorrect;
+        state.gp += gpGain;
+        trialSession.earnedGp += gpGain;
+
+        let dropText = `+${gpGain} GP`;
+        if (trialSession.matDropType === "phys" || trialSession.matDropType === "mag" || trialSession.matDropType === "spec") {
+          state.mats[trialSession.matDropType] += 1;
+          trialSession.earnedMats[trialSession.matDropType] += 1;
+          const matNames = { phys: "物理結晶", mag: "魔法結晶", spec: "特殊結晶" };
+          dropText += ` / ${matNames[trialSession.matDropType]} +1`;
+        } else if (trialSession.matDropType === "random") {
+          const dropChance = trialSession.type === "ext" ? 1.0 : 0.35;
+          if (Math.random() < dropChance) {
+            const keys = ["phys", "mag", "spec"];
+            const rk = keys[Math.floor(Math.random() * keys.length)];
+            state.mats[rk] += 1;
+            trialSession.earnedMats[rk] += 1;
+            const matNames = { phys: "物理結晶", mag: "魔法結晶", spec: "特殊結晶" };
+            dropText += ` / ${matNames[rk]} +1`;
+          }
+        }
+        dropInfo.textContent = dropText;
+
+        // Anki間隔反復：初回正解でも25%の確率で数問後に定着確認再出題
+        if (item.timesSeen === 1 && Math.random() < 0.25) {
+          const insertIdx = Math.min(trialSession.queue.length, 4 + Math.floor(Math.random() * 4));
+          trialSession.queue.splice(insertIdx, 0, item);
+          srsNote.textContent = "Anki判定: 定着確認のため、数問後に再出題されます。";
+        } else {
+          item.graduated = true;
+          trialSession.graduatedCount += 1;
+          srsNote.textContent = "Anki判定: 記憶定着完了（この単語は完了リストへ移動）";
+        }
+      } else {
+        sfxWrong();
+        shakeViewport();
+        if (btnEl) {
+          btnEl.classList.add("choice-wrong-red");
+        }
+        revealBox.classList.add("border-l-[#FF4D4F]");
+        resLabel.textContent = "不正解";
+        resLabel.className = "text-base font-black text-[#FF4D4F]";
+        dropInfo.textContent = "報酬なし";
+
+        // 誤答は2〜3問後に再出題
+        item.wrongCount += 1;
+        const reinsertPos = Math.min(trialSession.queue.length, 2 + Math.floor(Math.random() * 2));
+        trialSession.queue.splice(reinsertPos, 0, item);
+        srsNote.textContent = `Anki判定: 記憶補強のため、${reinsertPos + 1}問後に再出題されます。`;
+      }
+
+      document.getElementById("trial-reveal-meaning").textContent = `[No.${w.num}] ${w.word} (${w.pos}) ＝ ${w.meaning}`;
+      saveState();
+    }
+
+    function nextTrialQuestion() {
+      renderNextTrialCard();
+    }
+
+    function abortTrial() {
+      trialSession = null;
+      document.getElementById("explore-session").classList.add("hidden");
+      document.getElementById("explore-menu").classList.remove("hidden");
+    }
+
+    function finishTrial() {
+      sfxCorrect(5);
+      const s = trialSession;
+      document.getElementById("explore-question-card").classList.add("hidden");
+      document.getElementById("explore-complete-card").classList.remove("hidden");
+      document.getElementById("trial-complete-title").textContent = `${s.title} 踏破完了`;
+      document.getElementById("trial-complete-summary").innerHTML = `
+        <div class="flex justify-between"><span>獲得GP:</span><span class="text-[#FAAD14]">+${s.earnedGp} GP</span></div>
+        <div class="flex justify-between"><span>物理結晶:</span><span class="text-[#FF4D4F]">+${s.earnedMats.phys}</span></div>
+        <div class="flex justify-between"><span>魔法結晶:</span><span class="text-[#B37FEB]">+${s.earnedMats.mag}</span></div>
+        <div class="flex justify-between"><span>特殊結晶:</span><span class="text-[#FAAD14]">+${s.earnedMats.spec}</span></div>
+      `;
+    }
+
+    /* ==========================================================================
+       7. MODE 2: 育成（レベルアップ・アビリティ解放・画像セット）
+       ========================================================================== */
+    let uploadingTargetCharId = null;
+
+    function triggerCharImageUpload(charId) {
+      uploadingTargetCharId = charId;
+      document.getElementById("char-img-uploader").click();
+    }
+
+    function handleCharImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file || !uploadingTargetCharId) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          const maxW = 360;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+
+          state.chars[uploadingTargetCharId].customImg = dataUrl;
+          saveState();
+          renderTrainMode();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    }
+
+    function renderTrainMode() {
+      const grid = document.getElementById("train-characters-grid");
+      grid.innerHTML = CHARACTER_DEFS.map(def => {
+        const c = getCharComputedStats(def.id);
+        const canLvUp = state.gp >= c.nextLvGp;
+
+        return `
+          <div class="sharp-panel p-4 flex flex-col justify-between space-y-4 border-t-4" style="border-top-color:${c.attrColor}">
+            <div class="space-y-3">
+              <div class="grid grid-cols-12 gap-3 items-start">
+                <div class="col-span-5">
+                  <div onclick="triggerCharImageUpload('${c.id}')" class="char-portrait-box" title="タップしてキャラ画像を変更">
+                    <img src="${c.imgSrc}" alt="${c.name}" />
+                    <div class="absolute bottom-0 inset-x-0 bg-[#15202B]/85 text-[10px] font-bold text-center py-0.5 text-[#8899A6]">
+                      画像変更
+                    </div>
+                  </div>
+                </div>
+                <div class="col-span-7 space-y-2">
+                  <div>
+                    <span class="text-[10px] font-black px-1.5 py-0.5 text-[#15202B]" style="background-color:${c.attrColor}">
+                      ${c.attrLabel}
+                    </span>
+                    <h3 class="text-base font-black mt-1 leading-snug">${c.name}</h3>
+                  </div>
+
+                  <div class="sharp-card p-2.5 space-y-1 text-xs font-bold">
+                    <div class="flex justify-between">
+                      <span class="text-[#8899A6]">LEVEL</span>
+                      <span class="text-sm font-black text-[#1DA1F2]">Lv.${c.lv}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-[#8899A6]">最大HP</span>
+                      <span class="font-black text-[#F7F9F9]">${c.maxHp} <span class="text-[10px] text-[#17BF63]">(+${c.hpGrowth})</span></span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-[#8899A6]">基礎ATK</span>
+                      <span class="font-black text-[#F7F9F9]">${c.atk} <span class="text-[10px] text-[#17BF63]">(+${c.atkGrowth})</span></span>
+                    </div>
+                  </div>
+
+                  <button onclick="levelUpCharacter('${c.id}')" ${canLvUp ? "" : "disabled"}
+                    class="sharp-btn w-full py-2 bg-[#1DA1F2] hover:bg-[#1991db] text-[#15202B] font-black text-xs">
+                    LvUP (${c.nextLvGp} GP)
+                  </button>
+                </div>
+              </div>
+
+              <div class="space-y-2 pt-2 border-t border-[#38444D]">
+                <div class="text-xs font-black text-[#8899A6]">特殊アビリティ解放</div>
+                ${c.abilities.map(ab => {
+                  const unlocked = c.abilitiesUnlocked.includes(ab.id);
+                  const hasEnoughMats =
+                    state.mats.phys >= ab.cost.phys &&
+                    state.mats.mag >= ab.cost.mag &&
+                    state.mats.spec >= ab.cost.spec;
+
+                  return `
+                    <div class="sharp-card p-2.5 space-y-1.5 ${unlocked ? 'border-[#17BF63]' : ''}">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-black ${unlocked ? 'text-[#17BF63]' : 'text-[#F7F9F9]'}">
+                          ${ab.name}
+                        </span>
+                        ${unlocked
+                          ? `<span class="text-[10px] font-black px-1.5 py-0.5 bg-[#17BF63]/20 text-[#17BF63]">解放済</span>`
+                          : `<button onclick="unlockAbility('${c.id}', '${ab.id}')" ${hasEnoughMats ? '' : 'disabled'}
+                               class="sharp-btn px-2 py-0.5 bg-[#FAAD14] text-[#15202B] font-black text-[10px]">
+                               解放
+                             </button>`
+                        }
+                      </div>
+                      <p class="text-[11px] text-[#8899A6] leading-snug">${ab.desc}</p>
+                      ${!unlocked ? `
+                        <div class="flex items-center gap-2 text-[10px] font-bold pt-0.5">
+                          <span class="text-[#8899A6]">必要結晶:</span>
+                          ${ab.cost.phys > 0 ? `<span class="${state.mats.phys >= ab.cost.phys ? 'text-[#FF4D4F]' : 'text-[#8899A6]'}">物理×${ab.cost.phys}</span>` : ''}
+                          ${ab.cost.mag > 0 ? `<span class="${state.mats.mag >= ab.cost.mag ? 'text-[#B37FEB]' : 'text-[#8899A6]'}">魔法×${ab.cost.mag}</span>` : ''}
+                          ${ab.cost.spec > 0 ? `<span class="${state.mats.spec >= ab.cost.spec ? 'text-[#FAAD14]' : 'text-[#8899A6]'}">特殊×${ab.cost.spec}</span>` : ''}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function levelUpCharacter(charId) {
+      const c = getCharComputedStats(charId);
+      if (state.gp < c.nextLvGp) {
+        sfxWrong();
+        return;
+      }
+      state.gp -= c.nextLvGp;
+      state.chars[charId].lv += 1;
+      sfxCorrect(2);
+      saveState();
+      renderTrainMode();
+    }
+
+    function unlockAbility(charId, abilityId) {
+      const def = CHARACTER_DEFS.find(c => c.id === charId);
+      const ab = def.abilities.find(a => a.id === abilityId);
+      if (!ab || state.chars[charId].abilities.includes(abilityId)) return;
+
+      if (
+        state.mats.phys < ab.cost.phys ||
+        state.mats.mag < ab.cost.mag ||
+        state.mats.spec < ab.cost.spec
+      ) {
+        sfxWrong();
+        return;
+      }
+
+      state.mats.phys -= ab.cost.phys;
+      state.mats.mag -= ab.cost.mag;
+      state.mats.spec -= ab.cost.spec;
+      state.chars[charId].abilities.push(abilityId);
+
+      sfxCorrect(4);
+      saveState();
+      renderTrainMode();
+    }
+
+    /* ==========================================================================
+       8. MODE 3: ボスバトル（全600単語出題・正解＝緑 / 誤答＝赤ハイライト）
+       ========================================================================== */
+    const BOSS_DEFS = [
+      {
+        id: "b1",
+        stage: "STAGE 01",
+        name: "忘却のガーゴイル",
+        maxHp: 950,
+        atk: 110,
+        rewardGp: 45,
+        rewardMats: { phys: 3, mag: 3, spec: 3 }
+      },
+      {
+        id: "b2",
+        stage: "STAGE 02",
+        name: "深淵の文法竜",
+        maxHp: 2200,
+        atk: 195,
+        rewardGp: 100,
+        rewardMats: { phys: 6, mag: 6, spec: 6 }
+      },
+      {
+        id: "b3",
+        stage: "STAGE 03",
+        name: "混沌の試験官・アルティマ",
+        maxHp: 4500,
+        atk: 310,
+        rewardGp: 240,
+        rewardMats: { phys: 12, mag: 12, spec: 12 }
+      }
+    ];
+
+    let bossBattle = null;
+
+    function renderBossList() {
+      const grid = document.getElementById("boss-list-grid");
+      grid.innerHTML = BOSS_DEFS.map(b => {
+        const cleared = state.bossClears[b.id] || 0;
+        return `
+          <div class="sharp-panel p-4 flex flex-col justify-between space-y-3 border-t-4 border-t-[#FF4D4F]">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black text-[#FF4D4F]">${b.stage}</span>
+                <span class="text-xs font-bold text-[#8899A6]">討伐回数: ${cleared}</span>
+              </div>
+              <h3 class="text-lg font-black">${b.name}</h3>
+              <div class="sharp-card p-2.5 text-xs font-bold space-y-1">
+                <div class="flex justify-between"><span class="text-[#8899A6]">BOSS HP</span><span>${b.maxHp}</span></div>
+                <div class="flex justify-between"><span class="text-[#8899A6]">BOSS ATK</span><span>${b.atk}</span></div>
+                <div class="flex justify-between"><span class="text-[#8899A6]">討伐報酬</span><span class="text-[#FAAD14]">+${b.rewardGp} GP & 全結晶+${b.rewardMats.phys}</span></div>
+              </div>
+            </div>
+            <button onclick="startBossBattle('${b.id}')" class="sharp-btn w-full py-2.5 bg-[#FF4D4F] hover:bg-[#e04345] text-white font-black text-sm">
+              討伐に出撃する
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function startBossBattle(bossId) {
+      const bDef = BOSS_DEFS.find(b => b.id === bossId);
+      const party = CHARACTER_DEFS.map(d => {
+        const st = getCharComputedStats(d.id);
+        return {
+          ...st,
+          curHp: st.maxHp,
+          gutsUsed: false
+        };
+      });
+
+      bossBattle = {
+        boss: { ...bDef, curHp: bDef.maxHp, atkDebuffTurns: 0 },
+        party,
+        activeCharIdx: 0,
+        streak: 0,
+        multiplier: 1.0,
+        nextTurnStartMult: 1.0,
+        teatimeMiracleUsed: false,
+        currentWord: null,
+        locked: false
+      };
+
+      document.getElementById("boss-select-panel").classList.add("hidden");
+      document.getElementById("boss-battle-arena").classList.remove("hidden");
+      document.getElementById("boss-quiz-box").classList.remove("hidden");
+      document.getElementById("boss-result-box").classList.add("hidden");
+
+      startNewBossTurn();
+    }
+
+    function startNewBossTurn() {
+      if (!bossBattle) return;
+
+      const aliveIndices = bossBattle.party
+        .map((p, idx) => (p.curHp > 0 ? idx : -1))
+        .filter(idx => idx !== -1);
+
+      if (aliveIndices.length === 0) {
+        endBossBattle(false);
+        return;
+      }
+
+      bossBattle.activeCharIdx = aliveIndices[Math.floor(Math.random() * aliveIndices.length)];
+      bossBattle.streak = 0;
+      bossBattle.multiplier = bossBattle.nextTurnStartMult;
+      bossBattle.nextTurnStartMult = 1.0;
+      bossBattle.locked = false;
+
+      const attacker = bossBattle.party[bossBattle.activeCharIdx];
+      setBossLog(`【${attacker.attrLabel}ターン】${attacker.name} が選出された。初期倍率 ${bossBattle.multiplier.toFixed(2)}x から開始。`);
+
+      nextBossWordQuestion();
+      renderBossArena();
+    }
+
+    function nextBossWordQuestion() {
+      if (!bossBattle) return;
+      bossBattle.locked = false;
+      const w = ALL_WORDS[Math.floor(Math.random() * ALL_WORDS.length)];
+      bossBattle.currentWord = w;
+
+      const distractors = ALL_WORDS
+        .filter(o => o.id !== w.id)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+      const choices = [w, ...distractors].sort(() => Math.random() - 0.5);
+
+      document.getElementById("boss-word-num").textContent = `No.${w.num} [${w.pos}]`;
+      document.getElementById("boss-word-text").textContent = w.word;
+      document.getElementById("boss-choices").innerHTML = choices.map((c, idx) => `
+        <button onclick="handleBossAnswer('${c.id}', this)"
+          class="boss-choice-btn sharp-btn sharp-card p-3 text-left font-bold text-sm hover:border-[#FAAD14] flex items-center gap-2">
+          <span class="text-xs font-black text-[#8899A6]">${idx + 1}.</span>
+          <span>${c.meaning}</span>
+        </button>
+      `).join("");
+    }
+
+    function speakBossWord() {
+      if (bossBattle && bossBattle.currentWord) {
+        speakEnglish(bossBattle.currentWord.word);
+      }
+    }
+
+    function handleBossAnswer(selectedId, btnEl) {
+      if (!bossBattle || bossBattle.locked) return;
+      bossBattle.locked = true;
+
+      const w = bossBattle.currentWord;
+      const attacker = bossBattle.party[bossBattle.activeCharIdx];
+      const isCorrect = selectedId === w.id;
+      speakEnglish(w.word);
+
+      document.querySelectorAll(".boss-choice-btn").forEach(b => {
+        b.disabled = true;
+      });
+
+      if (isCorrect) {
+        if (btnEl) btnEl.classList.add("choice-correct-green");
+
+        state.mastered[w.id] = (state.mastered[w.id] || 0) + 1;
+        saveState();
+
+        bossBattle.streak += 1;
+        sfxCorrect(bossBattle.streak);
+
+        let stepGain = 0.30;
+        let logExtra = "";
+
+        if (attacker.id === "chifon" && attacker.abilitiesUnlocked.includes("c1") && bossBattle.streak >= 3) {
+          stepGain += 0.25;
+          logExtra += " [連撃の構え:+0.25x]";
+        }
+
+        if (attacker.id === "appleboy" && attacker.abilitiesUnlocked.includes("a1")) {
+          stepGain += 0.15;
+          bossBattle.party.forEach(p => {
+            if (p.curHp > 0) p.curHp = Math.min(p.maxHp, p.curHp + 25);
+          });
+          logExtra += " [焼きたての恵み:全体HP+25 & +0.15x]";
+        }
+
+        bossBattle.multiplier = Number((bossBattle.multiplier + stepGain).toFixed(2));
+        setBossLog(`正解(${w.meaning})！連続 ${bossBattle.streak}問達成！現在倍率: ${bossBattle.multiplier.toFixed(2)}x${logExtra}`);
+        renderBossArena();
+
+        setTimeout(() => {
+          if (bossBattle) nextBossWordQuestion();
+        }, 420);
+      } else {
+        if (btnEl) btnEl.classList.add("choice-wrong-red");
+
+        sfxWrong();
+        shakeViewport();
+
+        if (bossBattle.streak === 0) {
+          const appleChar = bossBattle.party.find(p => p.id === "appleboy" && p.curHp > 0);
+          if (appleChar && appleChar.abilitiesUnlocked.includes("a2") && !bossBattle.teatimeMiracleUsed) {
+            bossBattle.teatimeMiracleUsed = true;
+            sfxCorrect(3);
+            setBossLog(`誤答(${w.word}＝${w.meaning})！しかし【ティータイムの奇跡】発動！初手ミスを無効化して続行！`);
+            renderBossArena();
+            setTimeout(() => {
+              if (bossBattle) nextBossWordQuestion();
+            }, 650);
+            return;
+          }
+
+          setBossLog(`初手ミス(${w.word}＝${w.meaning})！倍率0のため行動せずターン終了！`);
+          renderBossArena();
+          setTimeout(() => executeBossCounterattack(), 950);
+          return;
+        }
+
+        setTimeout(() => {
+          if (bossBattle) executePartyAttack(w);
+        }, 500);
+      }
+    }
+
+    function executePartyAttack(missedWordObj) {
+      const attacker = bossBattle.party[bossBattle.activeCharIdx];
+      let finalMult = bossBattle.multiplier;
+      let bonusFlatDmg = 0;
+      let logNotes = [];
+
+      if (attacker.id === "chifon" && attacker.abilitiesUnlocked.includes("c2") && attacker.curHp <= attacker.maxHp * 0.5) {
+        finalMult *= 1.5;
+        logNotes.push("背水の拳(倍率1.5倍)");
+      }
+
+      if (attacker.id === "lucifer" && attacker.abilitiesUnlocked.includes("l1")) {
+        bonusFlatDmg += Math.floor(finalMult * 45);
+        logNotes.push(`魔力共鳴(+${bonusFlatDmg}固定貫通)`);
+      }
+
+      let totalDamage = Math.floor(attacker.atk * finalMult) + bonusFlatDmg;
+
+      if (attacker.id === "appleboy" && attacker.abilitiesUnlocked.includes("a3")) {
+        totalDamage = Math.floor(totalDamage * 1.35);
+        bossBattle.nextTurnStartMult = 1.25;
+        logNotes.push("黄金パイの増幅(威力1.35倍＆次1.25x)");
+      }
+
+      if (attacker.id === "lucifer" && attacker.abilitiesUnlocked.includes("l2") && finalMult >= 2.0) {
+        const healAmt = Math.floor(totalDamage * 0.25);
+        bossBattle.party.forEach(p => {
+          if (p.curHp > 0) p.curHp = Math.min(p.maxHp, p.curHp + healAmt);
+        });
+        logNotes.push(`堕天の吸収(全体+${healAmt}回復)`);
+      }
+
+      if (attacker.id === "lucifer" && attacker.abilitiesUnlocked.includes("l3") && finalMult >= 3.0) {
+        bossBattle.boss.atkDebuffTurns = 1;
+        logNotes.push("終焉の宣告(ボスATK40%DOWN)");
+      }
+
+      bossBattle.boss.curHp = Math.max(0, bossBattle.boss.curHp - totalDamage);
+      sfxHeavyHit();
+      shakeViewport();
+
+      const noteStr = logNotes.length > 0 ? ` [${logNotes.join(" / ")}]` : "";
+      setBossLog(`誤答(${missedWordObj.word}＝${missedWordObj.meaning})で攻撃発動！${attacker.name}の ${finalMult.toFixed(2)}x 攻撃！ボスに ${totalDamage} ダメージ！${noteStr}`);
+      renderBossArena();
+
+      if (bossBattle.boss.curHp <= 0) {
+        setTimeout(() => endBossBattle(true), 900);
+      } else {
+        setTimeout(() => executeBossCounterattack(), 1100);
+      }
+    }
+
+    function executeBossCounterattack() {
+      if (!bossBattle) return;
+      const boss = bossBattle.boss;
+      const aliveMembers = bossBattle.party.filter(p => p.curHp > 0);
+      if (aliveMembers.length === 0) {
+        endBossBattle(false);
+        return;
+      }
+
+      const target = aliveMembers[Math.floor(Math.random() * aliveMembers.length)];
+      let dmg = boss.atk;
+      if (boss.atkDebuffTurns > 0) {
+        dmg = Math.floor(dmg * 0.6);
+        boss.atkDebuffTurns = 0;
+      }
+
+      target.curHp = Math.max(0, target.curHp - dmg);
+      let extraMsg = "";
+
+      if (target.id === "chifon" && target.curHp === 0 && target.abilitiesUnlocked.includes("c3") && !target.gutsUsed) {
+        target.curHp = 1;
+        target.gutsUsed = true;
+        bossBattle.nextTurnStartMult = Number((bossBattle.nextTurnStartMult + 1.0).toFixed(2));
+        extraMsg = " しかし【不屈の闘志】でHP1で耐え、次ターン初期倍率+1.0x！";
+      }
+
+      sfxHeavyHit();
+      shakeViewport();
+      setBossLog(`${boss.name}の攻撃！${target.name} に ${dmg} ダメージ！${extraMsg}`);
+      renderBossArena();
+
+      const stillAlive = bossBattle.party.some(p => p.curHp > 0);
+      if (!stillAlive) {
+        setTimeout(() => endBossBattle(false), 1000);
+      } else {
+        setTimeout(() => startNewBossTurn(), 1150);
+      }
+    }
+
+    function setBossLog(msg) {
+      document.getElementById("boss-battle-log").textContent = msg;
+    }
+
+    function renderBossArena() {
+      if (!bossBattle) return;
+      const b = bossBattle.boss;
+
+      document.getElementById("boss-stage-tag").textContent = b.stage;
+      document.getElementById("boss-name-display").textContent = b.name;
+      document.getElementById("boss-hp-cur").textContent = b.curHp;
+      document.getElementById("boss-hp-max").textContent = b.maxHp;
+      document.getElementById("boss-hp-bar").style.width = `${(b.curHp / b.maxHp) * 100}%`;
+      document.getElementById("boss-atk-display").textContent = b.atk;
+      document.getElementById("boss-debuff-display").textContent = b.atkDebuffTurns > 0 ? "攻撃力40%ダウン中" : "";
+
+      const activeChar = bossBattle.party[bossBattle.activeCharIdx];
+      const badge = document.getElementById("boss-active-attacker");
+      badge.textContent = `${activeChar.attrLabel}：${activeChar.name}`;
+      badge.style.backgroundColor = activeChar.attrColor;
+      badge.style.color = activeChar.attr === "phys" ? "#FFFFFF" : "#15202B";
+
+      document.getElementById("boss-streak-count").textContent = bossBattle.streak;
+      document.getElementById("boss-mult-display").textContent = bossBattle.multiplier.toFixed(2);
+
+      document.getElementById("boss-party-row").innerHTML = bossBattle.party.map((p, idx) => {
+        const isCurrent = idx === bossBattle.activeCharIdx && p.curHp > 0;
+        const hpPct = (p.curHp / p.maxHp) * 100;
+        return `
+          <div class="sharp-card p-2 sm:p-3 flex items-center gap-2 ${isCurrent ? 'border-2 border-[#FAAD14]' : ''} ${p.curHp <= 0 ? 'opacity-40 grayscale' : ''}">
+            <img src="${p.imgSrc}" alt="${p.name}" class="w-11 h-14 sm:w-14 sm:h-18 object-cover object-top border border-[#38444D] shrink-0" />
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-black px-1 text-[#15202B]" style="background-color:${p.attrColor}">${p.attrLabel}</span>
+                <span class="text-[10px] font-bold text-[#8899A6]">Lv.${p.lv}</span>
+              </div>
+              <div class="text-xs font-black truncate">${p.name}</div>
+              <div class="w-full h-1.5 bg-[#15202B]">
+                <div class="h-full bg-[#17BF63]" style="width:${hpPct}%"></div>
+              </div>
+              <div class="text-[10px] font-bold text-[#F7F9F9] tabular-nums">HP ${p.curHp}/${p.maxHp}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function endBossBattle(won) {
+      const b = bossBattle.boss;
+      if (won) {
+        sfxCorrect(5);
+        state.gp += b.rewardGp;
+        state.mats.phys += b.rewardMats.phys;
+        state.mats.mag += b.rewardMats.mag;
+        state.mats.spec += b.rewardMats.spec;
+        state.bossClears[b.id] = (state.bossClears[b.id] || 0) + 1;
+        saveState();
+      } else {
+        sfxWrong();
+      }
+
+      document.getElementById("boss-quiz-box").classList.add("hidden");
+      document.getElementById("boss-result-box").classList.remove("hidden");
+      const titleEl = document.getElementById("boss-result-title");
+      titleEl.textContent = won ? `${b.name} 討伐成功` : "パーティー全滅・敗北";
+      titleEl.className = `text-xl font-black ${won ? 'text-[#17BF63]' : 'text-[#FF4D4F]'}`;
+      document.getElementById("boss-result-desc").textContent = won
+        ? `討伐報酬: +${b.rewardGp} GP / 物理・魔法・特殊結晶 各+${b.rewardMats.phys}`
+        : "探索の試練でGPと結晶を集め、キャラクターを強化しよう。";
+    }
+
+    function exitBossArena() {
+      bossBattle = null;
+      document.getElementById("boss-battle-arena").classList.add("hidden");
+      document.getElementById("boss-select-panel").classList.remove("hidden");
+      renderBossList();
+    }
+
+    /* ==========================================================================
+       9. MODE 4: ハナハナ（設定3・BIG 1/268 ×6倍 / REG 1/420 ×2.4倍）
+       ========================================================================== */
+    const SLOT_SYMBOLS = [
+      { sym: "7", label: "RED SEVEN", color: "#FF4D4F" },
+      { sym: "BAR", label: "BLACK BAR", color: "#8899A6" },
+      { sym: "BELL", label: "GOLD BELL", color: "#FAAD14" },
+      { sym: "CHERRY", label: "HIBISCUS", color: "#FF1E56" },
+      { sym: "SUIKA", label: "EMERALD", color: "#17BF63" },
+      { sym: "REPLAY", label: "NEXT SPIN", color: "#1DA1F2" }
+    ];
+
+    let slotMachine = {
+      bet: 10,
+      spinning: [false, false, false],
+      timers: [null, null, null],
+      outcome: null
+    };
+
+    function setSlotBet(amount) {
+      if (slotMachine.spinning.some(Boolean)) return;
+      slotMachine.bet = amount;
+      [10, 50, 100].forEach(b => {
+        const btn = document.getElementById(`bet-btn-${b}`);
+        if (b === amount) {
+          btn.className = "sharp-btn py-2 bg-[#1DA1F2] text-[#15202B] font-black text-xs";
+        } else {
+          btn.className = "sharp-btn py-2 sharp-card text-[#8899A6] font-black text-xs";
+        }
+      });
+      document.getElementById("slot-lever-btn").textContent = `レバーON (${amount} GP賭けて回す)`;
+    }
+
+    function setHibiscusLit(lit) {
+      const l = document.getElementById("hibiscus-left");
+      const r = document.getElementById("hibiscus-right");
+      if (lit) {
+        l.classList.remove("hibiscus-off");
+        r.classList.remove("hibiscus-off");
+        l.classList.add("hibiscus-lit");
+        r.classList.add("hibiscus-lit");
+      } else {
+        l.classList.add("hibiscus-off");
+        r.classList.add("hibiscus-off");
+        l.classList.remove("hibiscus-lit");
+        r.classList.remove("hibiscus-lit");
+      }
+    }
+
+    function spinSlot() {
+      if (slotMachine.spinning.some(Boolean)) return;
+      const bet = slotMachine.bet;
+      if (state.gp < bet) {
+        sfxWrong();
+        document.getElementById("slot-message-log").textContent = `GP不足です（${bet} GP必要）。探索またはボスバトルでGPを獲得してください。`;
+        return;
+      }
+
+      state.gp -= bet;
+      state.slotStats.spins += 1;
+      state.slotStats.diff -= bet;
+      saveState();
+
+      setHibiscusLit(false);
+      const bannerEl = document.getElementById("slot-bonus-banner");
+      bannerEl.textContent = `BET ${bet} GP • リール回転中`;
+      bannerEl.className = "text-xs font-black px-3 py-0.5 bg-[#192734] border border-[#38444D] text-[#F7F9F9]";
+
+      const rng = Math.floor(Math.random() * 65536);
+      let outcome = { type: "MISS", payout: 0, reels: [0, 1, 2], preFlash: false };
+
+      if (rng < 245) {
+        outcome = {
+          type: "BIG",
+          payout: Math.round(bet * 6),
+          reels: [0, 0, 0],
+          preFlash: Math.random() < 0.35
+        };
+      } else if (rng < 401) {
+        outcome = {
+          type: "REG",
+          payout: Math.round(bet * 2.4),
+          reels: [0, 0, 1],
+          preFlash: Math.random() < 0.35
+        };
+      } else if (rng < 1961) {
+        outcome = { type: "CHERRY", payout: Math.round(bet * 0.4), reels: [3, 2, 4], preFlash: false };
+      } else if (rng < 11063) {
+        outcome = { type: "BELL", payout: Math.round(bet * 0.8), reels: [2, 2, 2], preFlash: false };
+      } else if (rng < 20040) {
+        outcome = { type: "REPLAY", payout: bet, reels: [5, 5, 5], preFlash: false };
+      } else {
+        const r0 = Math.floor(Math.random() * SLOT_SYMBOLS.length);
+        const r1 = Math.floor(Math.random() * SLOT_SYMBOLS.length);
+        let r2 = Math.floor(Math.random() * SLOT_SYMBOLS.length);
+        if (r0 === r1 && r1 === r2) r2 = (r2 + 1) % SLOT_SYMBOLS.length;
+        outcome = { type: "MISS", payout: 0, reels: [r0, r1, r2], preFlash: false };
+      }
+
+      slotMachine.outcome = outcome;
+      beep(320, "square", 0.06, 0.08, 0);
+
+      if (outcome.preFlash) {
+        setHibiscusLit(true);
+        sfxHibiscusGako();
+        bannerEl.textContent = "ハイビスカス先告知点灯！ボーナス確定！";
+        bannerEl.className = "text-xs font-black px-3 py-0.5 bg-[#FF1E56] text-white";
+      }
+
+      document.getElementById("slot-lever-btn").disabled = true;
+      document.getElementById("slot-quick-btn").disabled = false;
+
+      for (let i = 0; i < 3; i++) {
+        slotMachine.spinning[i] = true;
+        document.getElementById(`slot-stop-${i}`).disabled = false;
+        let step = i * 2;
+        slotMachine.timers[i] = setInterval(() => {
+          step = (step + 1) % SLOT_SYMBOLS.length;
+          const s = SLOT_SYMBOLS[step];
+          const el = document.getElementById(`reel-${i}`);
+          el.textContent = s.sym;
+          el.style.color = s.color;
+          document.getElementById(`reel-sub-${i}`).textContent = s.label;
+        }, 50);
+      }
+
+      updateSlotCounterUI();
+    }
+
+    function stopSlotReel(idx) {
+      if (!slotMachine.spinning[idx]) return;
+      slotMachine.spinning[idx] = false;
+      clearInterval(slotMachine.timers[idx]);
+      document.getElementById(`slot-stop-${idx}`).disabled = true;
+
+      const symObj = SLOT_SYMBOLS[slotMachine.outcome.reels[idx]];
+      const el = document.getElementById(`reel-${idx}`);
+      el.textContent = symObj.sym;
+      el.style.color = symObj.color;
+      document.getElementById(`reel-sub-${idx}`).textContent = symObj.label;
+
+      beep(520 + idx * 90, "triangle", 0.06, 0.1, 0);
+
+      if (!slotMachine.spinning.some(Boolean)) {
+        finalizeSlotSpin();
+      }
+    }
+
+    function autoStopAllReels() {
+      [0, 1, 2].forEach(i => {
+        if (slotMachine.spinning[i]) stopSlotReel(i);
+      });
+    }
+
+    function finalizeSlotSpin() {
+      document.getElementById("slot-lever-btn").disabled = false;
+      document.getElementById("slot-quick-btn").disabled = true;
+
+      const out = slotMachine.outcome;
+      const bet = slotMachine.bet;
+      const logEl = document.getElementById("slot-message-log");
+      const bannerEl = document.getElementById("slot-bonus-banner");
+      let historyEntry = "";
+
+      if (out.type === "BIG" || out.type === "REG") {
+        if (!out.preFlash) {
+          setHibiscusLit(true);
+          sfxHibiscusGako();
+        }
+        state.gp += out.payout;
+        state.slotStats.diff += out.payout;
+        if (out.type === "BIG") state.slotStats.big += 1;
+        else state.slotStats.reg += 1;
+
+        const timingLabel = out.preFlash ? "先告知" : "後告知";
+        bannerEl.textContent = out.type === "BIG"
+          ? `BIG BONUS (+${out.payout} GP)`
+          : `REG BONUS (+${out.payout} GP)`;
+        bannerEl.className = "text-xs font-black px-3 py-0.5 bg-[#FAAD14] text-[#15202B]";
+        logEl.textContent = out.type === "BIG"
+          ? `BIG BONUS (${timingLabel}) 成立！BET ${bet}GP × 6倍 ＝ +${out.payout} GP 獲得！`
+          : `REG BONUS (${timingLabel}) 成立！BET ${bet}GP × 2.4倍 ＝ +${out.payout} GP 獲得！`;
+        historyEntry = `[${state.slotStats.spins}G] ${out.type} (${timingLabel}) BET:${bet} -> +${out.payout} GP`;
+      } else if (out.type === "BELL" || out.type === "CHERRY" || out.type === "REPLAY") {
+        state.gp += out.payout;
+        state.slotStats.diff += out.payout;
+        sfxCorrect(0);
+        bannerEl.textContent = `${out.type} (+${out.payout} GP)`;
+        logEl.textContent = `${out.type} 入賞！ +${out.payout} GP 払い出し。`;
+        historyEntry = `[${state.slotStats.spins}G] ${out.type} BET:${bet} -> +${out.payout} GP`;
+      } else {
+        bannerEl.textContent = `ハズレ (-${bet} GP)`;
+        logEl.textContent = `ハズレ。ハイビスカス点灯せず（-${bet} GP）。`;
+        historyEntry = `[${state.slotStats.spins}G] MISS BET:${bet} -> 0 GP`;
+      }
+
+      state.slotStats.history.unshift(historyEntry);
+      if (state.slotStats.history.length > 5) state.slotStats.history.pop();
+
+      saveState();
+      updateSlotCounterUI();
+    }
+
+    function updateSlotCounterUI() {
+      document.getElementById("slot-stat-spins").textContent = state.slotStats.spins;
+      document.getElementById("slot-stat-big").textContent = state.slotStats.big;
+      document.getElementById("slot-stat-reg").textContent = state.slotStats.reg;
+      const diffEl = document.getElementById("slot-stat-diff");
+      diffEl.textContent = (state.slotStats.diff >= 0 ? "+" : "") + state.slotStats.diff;
+      diffEl.className = `font-black text-sm tabular-nums ${state.slotStats.diff >= 0 ? 'text-[#17BF63]' : 'text-[#FF4D4F]'}`;
+
+      const histEl = document.getElementById("slot-history-list");
+      if (state.slotStats.history.length > 0) {
+        histEl.innerHTML = state.slotStats.history.map(line => `<div>${line}</div>`).join("");
+      }
+    }
+
+    /* ==========================================================================
+       10. 初期化
+       ========================================================================== */
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      updateHeaderUI();
+      updateRoyalPreview();
+      renderTrainMode();
+      renderBossList();
+      updateSlotCounterUI();
+    });
+  </script>
+</body>
+</html>
